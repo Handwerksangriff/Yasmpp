@@ -16,6 +16,11 @@ public class EnumGameSetting<E extends Enum<E>> extends GameSetting<E> {
     }
 
     @Override
+    public void setValueFromString(String value) {
+        setValue(Enum.valueOf(enumClass, value.toUpperCase()));
+    }
+
+    @Override
     public String getValueAsString() {
         return getValue().name();
     }

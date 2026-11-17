@@ -32,5 +32,10 @@ public abstract class GameSetting<T> {
         setter.accept(value);
     }
 
+    /**
+     * @throws IllegalArgumentException if the value can not be parsed
+     */
+    public abstract void setValueFromString(String value);
+
     public abstract String getValueAsString();
 }

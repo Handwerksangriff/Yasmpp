@@ -9,6 +9,11 @@ public class IntegerGameSetting extends GameSetting<Integer> {
     }
 
     @Override
+    public void setValueFromString(String value) {
+        setValue(Integer.parseInt(value));
+    }
+
+    @Override
     public String getValueAsString() {
         return String.valueOf(getValue());
     }

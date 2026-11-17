@@ -9,6 +9,14 @@ public class BooleanGameSetting extends GameSetting<Boolean> {
     }
 
     @Override
+    public void setValueFromString(String value) {
+        if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
+            throw new IllegalArgumentException("Not a boolean: " + value);
+        }
+        setValue(Boolean.parseBoolean(value));
+    }
+
+    @Override
     public String getValueAsString() {
         return String.valueOf(getValue());
     }

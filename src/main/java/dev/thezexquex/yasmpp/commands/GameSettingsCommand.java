@@ -5,7 +5,6 @@ import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.gamesettings.BooleanGameSetting;
 import dev.thezexquex.yasmpp.gamesettings.EnumGameSetting;
 import dev.thezexquex.yasmpp.gamesettings.GameSetting;
-import dev.thezexquex.yasmpp.gamesettings.IntegerGameSetting;
 import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
@@ -82,19 +81,7 @@ public class GameSettingsCommand extends PaperCommand<YasmpPlugin> {
         String valueStr = valueOptional.get();
 
         try {
-            switch (setting) {
-                case BooleanGameSetting booleanSetting -> {
-                    boolean val = Boolean.parseBoolean(valueStr);
-                    booleanSetting.setValue(val);
-                }
-                case IntegerGameSetting integerSetting -> {
-                    int val = Integer.parseInt(valueStr);
-                    integerSetting.setValue(val);
-                }
-                case EnumGameSetting<?> enumSetting -> updateEnumSetting(enumSetting, valueStr);
-                default -> {
-                }
-            }
+            setting.setValueFromString(valueStr);
             plugin.configuration().save();
             plugin.messenger().sendMessage(sender, NodePath.path("command", "settings", "success"),
                     TagResolver.resolver("setting", Tag.preProcessParsed(setting.id())),
@@ -104,10 +91,5 @@ public class GameSettingsCommand extends PaperCommand<YasmpPlugin> {
                     TagResolver.resolver("setting", Tag.preProcessParsed(setting.id())),
                     TagResolver.resolver("value", Tag.preProcessParsed(valueStr)));
         }
-    }
-
-    private <E extends Enum<E>> void updateEnumSetting(EnumGameSetting<E> setting, String valueStr) {
-        E val = Enum.valueOf(setting.enumClass(), valueStr.toUpperCase());
-        setting.setValue(val);
     }
 }

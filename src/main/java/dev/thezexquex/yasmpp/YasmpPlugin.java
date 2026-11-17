@@ -5,6 +5,8 @@ import de.unknowncity.astralib.common.database.StandardDataBaseProvider;
 import de.unknowncity.astralib.common.hook.HookRegistry;
 import de.unknowncity.astralib.common.message.lang.Language;
 import de.unknowncity.astralib.common.message.lang.Localization;
+import de.unknowncity.astralib.common.service.Service;
+import de.unknowncity.astralib.common.service.ServiceRegistry;
 import de.unknowncity.astralib.paper.api.hook.PaperPluginHook;
 import de.unknowncity.astralib.paper.api.hook.defaulthooks.PlaceholderApiHook;
 import de.unknowncity.astralib.paper.api.message.PaperMessenger;
@@ -23,6 +25,7 @@ import dev.thezexquex.yasmpp.configuration.migrations.V3PortalStateIndicesMigrat
 import dev.thezexquex.yasmpp.data.database.dao.HomeDao;
 import dev.thezexquex.yasmpp.data.database.dao.HomeSlotDao;
 import dev.thezexquex.yasmpp.data.database.dao.LocationDao;
+import dev.thezexquex.yasmpp.data.database.dao.ProgressDao;
 import dev.thezexquex.yasmpp.data.service.HomeService;
 import dev.thezexquex.yasmpp.data.service.LocationService;
 import dev.thezexquex.yasmpp.data.service.SmpPlayerService;
@@ -42,6 +45,7 @@ import dev.thezexquex.yasmpp.modules.lockportal.nether.PlayerInteractListener;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PortalEntityCleanupListener;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PortalScanListener;
 import dev.thezexquex.yasmpp.modules.mobileworkstations.WorkstationInteractListener;
+import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
 import dev.thezexquex.yasmpp.modules.respawn.RespawnListener;
 import dev.thezexquex.yasmpp.modules.signedit.SignEditListener;
 import dev.thezexquex.yasmpp.modules.spawnelytra.ElytraManager;
@@ -116,6 +120,10 @@ public class YasmpPlugin extends PaperAstraPlugin {
     public void onPluginDisable() {
         if (netherPortalManager != null) {
             netherPortalManager.onDisable();
+        }
+        // The registry starts services on registration, but does not shut them down on its own
+        if (serviceRegistry != null) {
+            serviceRegistry.getAllRegistered().forEach(Service::shutdown);
         }
     }
 
@@ -225,6 +233,8 @@ public class YasmpPlugin extends PaperAstraPlugin {
         var homeSlotDao = new HomeSlotDao(queryConfig);
         smpPlayerService = new SmpPlayerService(this);
         homeService = new HomeService(homeDao, homeSlotDao, smpPlayerService);
+
+        serviceRegistry.register(new ProgressService(this, new ProgressDao(queryConfig)));
     }
 
     public HookRegistry<PaperAstraPlugin, PaperPluginHook> hookRegistry() {
@@ -279,5 +289,9 @@ public class YasmpPlugin extends PaperAstraPlugin {
 
     public GameSettingRegistry gameSettingRegistry() {
         return gameSettingRegistry;
+    }
+
+    public ServiceRegistry<PaperAstraPlugin> serviceRegistry() {
+        return serviceRegistry;
     }
 }
