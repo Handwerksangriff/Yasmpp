@@ -1,13 +1,11 @@
 package dev.thezexquex.yasmpp.modules.playtime;
 
-import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.data.plan.LeaderboardEntry;
 import dev.thezexquex.yasmpp.data.plan.PlanUserRef;
 import dev.thezexquex.yasmpp.data.plan.PlaytimeService;
 import dev.thezexquex.yasmpp.data.plan.TimeWindow;
-import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import dev.thezexquex.yasmpp.placeholder.PlaceholderHandler;
 import org.bukkit.OfflinePlayer;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -17,45 +15,23 @@ import java.util.Locale;
  * {@code %yasmpp_ontime_session%}, {@code %yasmpp_ontime_<day|week|month|year|total>%} and {@code %yasmpp_ontime_top_rank%}.
  * Values are empty while the player's data is still loading.
  */
-public class PlaytimeExpansion extends PlaceholderExpansion {
-    private static final String PREFIX = "ontime_";
+public class PlaytimePlaceholders implements PlaceholderHandler {
+    public static final String PREFIX = "ontime_";
 
-    private final YasmpPlugin plugin;
     private final PlaytimeService playtimeService;
     private final PlaytimeSnapshots snapshots;
 
-    public PlaytimeExpansion(YasmpPlugin plugin, PlaytimeService playtimeService, PlaytimeSnapshots snapshots) {
-        this.plugin = plugin;
+    public PlaytimePlaceholders(PlaytimeService playtimeService, PlaytimeSnapshots snapshots) {
         this.playtimeService = playtimeService;
         this.snapshots = snapshots;
     }
 
     @Override
-    public @NotNull String getIdentifier() {
-        return "yasmpp";
-    }
-
-    @Override
-    public @NotNull String getAuthor() {
-        return String.join(", ", plugin.getPluginMeta().getAuthors());
-    }
-
-    @Override
-    public @NotNull String getVersion() {
-        return plugin.getPluginMeta().getVersion();
-    }
-
-    @Override
-    public boolean persist() {
-        return true;
-    }
-
-    @Override
-    public @Nullable String onRequest(OfflinePlayer player, @NotNull String params) {
-        if (player == null || !player.isOnline() || !params.startsWith(PREFIX)) {
+    public @Nullable String resolve(@Nullable OfflinePlayer player, String params) {
+        if (player == null || !player.isOnline()) {
             return null;
         }
-        var key = params.substring(PREFIX.length()).toLowerCase(Locale.ROOT);
+        var key = params.toLowerCase(Locale.ROOT);
 
         if (key.equals("top_rank")) {
             return topRank(player);

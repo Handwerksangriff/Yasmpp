@@ -5,6 +5,7 @@ import de.unknowncity.astralib.paper.api.plugin.PaperAstraPlugin;
 import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.gamesettings.GameSetting;
 import dev.thezexquex.yasmpp.modules.progression.display.ProgressBossBar;
+import dev.thezexquex.yasmpp.modules.progression.progress.Contribution;
 import dev.thezexquex.yasmpp.modules.progression.progress.PercentThresholds;
 import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
 import dev.thezexquex.yasmpp.modules.progression.reward.GameSettingReward;
@@ -20,12 +21,13 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
  * Counts contributions to the global goals and grants the milestone rewards.
  * <p>
- * Must only be accessed from the main thread.
+ * Changes must only be made on the main thread. Reading is safe from any thread, e.g. for placeholders.
  */
 public class GoalService implements Service<PaperAstraPlugin> {
     // 100 % is announced by the milestone itself
@@ -34,7 +36,7 @@ public class GoalService implements Service<PaperAstraPlugin> {
     private final YasmpPlugin plugin;
     private final ProgressService progressService;
     private final ProgressBossBar bossBar;
-    private List<LoadedGoal> goals = List.of();
+    private volatile List<LoadedGoal> goals = List.of();
 
     public GoalService(YasmpPlugin plugin, ProgressService progressService) {
         this.plugin = plugin;
@@ -70,7 +72,37 @@ public class GoalService implements Service<PaperAstraPlugin> {
     public void resetAll() {
         bossBar.hideAll();
         goals.forEach(goal -> progressService.reset(goal.progressKey()));
+        resetRewardedSettings(goals);
+    }
 
+    /**
+     * Resets the progress of a single goal and restores the defaults of the game settings it rewards.
+     */
+    public void reset(LoadedGoal goal) {
+        progressService.reset(goal.progressKey());
+        resetRewardedSettings(List.of(goal));
+    }
+
+    /**
+     * Adds progress that does not belong to a player, e.g. as an admin correction.
+     */
+    public void addProgress(LoadedGoal goal, long amount) {
+        setProgress(goal, progress(goal) + amount);
+    }
+
+    /**
+     * Sets the progress. Milestones reached by now are granted, lowering the progress does not take back reached milestones.
+     */
+    public void setProgress(LoadedGoal goal, long progress) {
+        progressService.setValue(goal.progressKey(), Math.max(0, progress));
+        reachMilestones(goal);
+    }
+
+    public void complete(LoadedGoal goal) {
+        setProgress(goal, Math.max(progress(goal), goal.finalAmount()));
+    }
+
+    private void resetRewardedSettings(List<LoadedGoal> goals) {
         goals.stream()
                 .flatMap(goal -> goal.milestones().stream())
                 .flatMap(milestone -> milestone.rewards().stream())
@@ -79,6 +111,14 @@ public class GoalService implements Service<PaperAstraPlugin> {
                 .distinct()
                 .forEach(setting -> plugin.gameSettingRegistry().get(setting).ifPresent(GameSetting::resetToDefault));
         plugin.configuration().save();
+    }
+
+    public long contribution(LoadedGoal goal, UUID playerId) {
+        return progressService.contribution(goal.progressKey(), playerId);
+    }
+
+    public List<Contribution> topContributions(LoadedGoal goal, int limit) {
+        return progressService.topContributions(goal.progressKey(), limit);
     }
 
     public List<LoadedGoal> goals() {
@@ -168,5 +208,12 @@ public class GoalService implements Service<PaperAstraPlugin> {
 
     public static String format(long number) {
         return String.format(Locale.GERMAN, "%,d", number);
+    }
+
+    /**
+     * @return the progress towards the target in whole percent, at most 100
+     */
+    public static int percent(long progress, long target) {
+        return target <= 0 ? 100 : (int) Math.min(100, progress * 100 / target);
     }
 }

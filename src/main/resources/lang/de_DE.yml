@@ -1,6 +1,22 @@
 prefix: "<white>[<gradient:#18edad:#18edea>Handwerksangriff</gradient><white>] "
 chat-format: "<hover:show_text:'<yellow>Klicke um deinen Status zu ändern!'><click:run_command:'/status'>%eternaltags_tag_stripped%</click></hover> <white><player> <dark_gray>» <gray><message>"
 gui:
+  goals:
+    title: "           <gradient:#18edad:#18edea>Gᴇᴍᴇɪɴsᴄʜᴀꜰᴛsᴢɪᴇʟᴇ"
+    item:
+      name: "<!i><goal>"
+      lore:
+        - ""
+        - "<!i><gray>Fortschritt: <yellow><progress><gray>/<yellow><target>"
+        - "<!i><bar> <gray>(<yellow><percent>%<gray>)"
+        - "<!i><gray>Dein Beitrag: <yellow><contribution>"
+        - ""
+        - "<!i><gray>Meilensteine:"
+      milestone-reached: "<!i> <green>✔ <yellow><amount> <dark_gray>» <description>"
+      milestone-open: "<!i> <red>✘ <yellow><amount> <dark_gray>» <description>"
+      top-header: "<!i><gray>Top-Beitragende:"
+      top-entry: "<!i> <gray><rank>. <yellow><player> <dark_gray>(<gray><amount><dark_gray>)"
+      completed: "<!i><green><bold>Abgeschlossen!"
   homeslotshop:
     title: "              <gradient:#00bbff:#0055ff:#00bbff>Hᴏᴍᴇ Sʜᴏᴘ"
     item:
@@ -17,6 +33,12 @@ gui:
         - "<!i><gray>Dieser Slot ist bereits freigeschaltet!"
 
 command:
+  goal:
+    not-found: "<prefix><red>Es gibt kein Ziel namens <yellow><goal-id>"
+    add: "<prefix><green>Der Fortschritt von <goal> <green>steht jetzt bei <yellow><progress><green>/<yellow><target>"
+    set: "<prefix><green>Der Fortschritt von <goal> <green>wurde auf <yellow><progress><green>/<yellow><target> <green>gesetzt"
+    complete: "<prefix><green>Das Ziel <goal> <green>wurde abgeschlossen"
+    reset: "<prefix><green>Das Ziel <goal> <green>wurde zurückgesetzt, seine Freischaltungen sind wieder gesperrt"
   homeslot:
     error: "<prefix><red>Es ist ein Fehler aufgetreten. Bitte melde das der Projektleitung!"
     not-enough-currency: "<prefix><red>Du hast nicht genügend <yellow><material></yellow>. Du hast <yellow><has> <red>von <yellow><needs>"

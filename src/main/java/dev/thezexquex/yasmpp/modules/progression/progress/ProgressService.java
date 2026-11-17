@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -28,7 +29,7 @@ import java.util.logging.Level;
  * plugin runs and is only written to the database by {@link #flush()}, every 30 seconds and on shutdown.
  * Writes run on a single thread, which keeps them in the order they were issued.
  * <p>
- * Must only be accessed from the main thread.
+ * Changes must only be made on the main thread. Reading is safe from any thread, e.g. for placeholders.
  */
 public class ProgressService implements Service<PaperAstraPlugin> {
     private static final long FLUSH_INTERVAL_TICKS = 30 * 20;
@@ -37,7 +38,7 @@ public class ProgressService implements Service<PaperAstraPlugin> {
     private final ProgressDao dao;
     private final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "Yasmpp-Progress-Writer"));
 
-    private final Map<String, Entry> entries = new HashMap<>();
+    private final Map<String, Entry> entries = new ConcurrentHashMap<>();
     private final Set<String> dirtyProgress = new HashSet<>();
     private final Map<String, Set<UUID>> dirtyContributions = new HashMap<>();
     private BukkitTask flushTask;
@@ -202,8 +203,8 @@ public class ProgressService implements Service<PaperAstraPlugin> {
     }
 
     private static final class Entry {
-        private long value;
-        private int stage;
-        private final Map<UUID, Long> contributions = new HashMap<>();
+        private volatile long value;
+        private volatile int stage;
+        private final Map<UUID, Long> contributions = new ConcurrentHashMap<>();
     }
 }

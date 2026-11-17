@@ -18,6 +18,7 @@
 - Playtime statistics powered by [PlayerAnalytics](https://github.com/UnknownCityMC/PlayerAnalytics)
 - Lock the Nether by requiring your players to complete a Nether portal holgram that can be fully customized and positioned where you want
 - Player homes with the option to buy more homes via the home shop
+- Global goals all players work on together (e.g. mine 100.000 stone, kill 1.000 zombies) that unlock features like homes once milestones are reached
 - Open every crafting table (Craftingtable, Smithingtable,and Ender-Chest and so on and so on) without placing (Sneak + right click)
 - Disable explosion block damage for Creepers and/or TNT. It's your choice!
 - Lock End access for a joint event
@@ -39,7 +40,7 @@
   - **Description:** Sets your current location as the server spawn location.
 - **`/home <homeName>`**
   - **Permission:** `yasmpp.command.home`
-  - **Description:** Teleports you to a saved home location with a cooldown countdown.
+  - **Description:** Teleports you to a saved home location with a cooldown countdown (`home-cooldown` game setting). All home commands are locked until the `homes-enabled` game setting is set, usually by a global goal.
 - **`/sethome <homeName> [--override|-o]`**
   - **Permission:** `yasmpp.command.sethome`
   - **Description:** Sets a new home at your current location (or overwrites an existing one if the override flag is used), up to your unlocked home slot limit.
@@ -57,7 +58,7 @@
   - **Description:** Displays the current value or updates a plugin game setting (e.g. portal locks, explosion damage, spawn elytra, teleport cooldowns).
 - **`/game <start|reset> [--hard]`**
   - **Permission:** `yasmpp.command.game.start`, `yasmpp.command.game.reset`
-  - **Description:** Starts the game with a countdown, teleports players to spawn, and resizes the world border. Or resets the game back to lobby settings (with `--hard` clearing player inventories, Ender Chests, advancements, and recipes).
+  - **Description:** Starts the game with a countdown, teleports players to spawn, and resizes the world border. Or resets the game back to lobby settings (with `--hard` clearing player inventories, Ender Chests, advancements, and recipes, resetting all global goals and restoring the defaults of every game setting a goal rewards).
 - **`/gamemode <gamemode> [player]`** (Alias: `/gm`)
   - **Permission:** `yasmpp.command.gamemode`
   - **Description:** Changes the game mode (survival, creative, adventure, spectator) for yourself or a specified player.
@@ -88,6 +89,47 @@
 - **`/sysinfo live`**
   - **Permission:** `yasmpp.command.sysinfo`
   - **Description:** Toggles a live view of CPU, RAM and TPS in your action bar, updated every second.
+- **`/goals`**
+  - **Permission:** `yasmpp.command.goals`
+  - **Description:** Opens an overview of all global goals with their progress, milestones, your contribution and the top contributors.
+- **`/goal <add|set> <goal> <amount>`**, **`/goal <complete|reset> <goal>`**
+  - **Permission:** `yasmpp.command.goal.add`, `yasmpp.command.goal.set`, `yasmpp.command.goal.complete`, `yasmpp.command.goal.reset`
+  - **Description:** Corrects the progress of a global goal. Reached milestones grant their rewards right away, lowering the progress does not take them back. `reset` also restores the defaults of the game settings the goal rewards.
 - **`/astralib reload Yasmpp`**
   - **Permission:** `astralib.command.reload`
   - **Description:** Reloads the plugin configuration and translation files.
+
+### Global goals
+
+Goals are configured in `goals.yml`. Every goal has a trigger and one or more milestones:
+
+```yaml
+goals:
+  mine-stone:
+    displayName: "<gray>Steinbruch"   # MiniMessage
+    icon: "STONE"                     # shown in /goals
+    trigger:
+      type: "BLOCK_BREAK"             # BLOCK_BREAK or ENTITY_KILL
+      targets:                        # block / entity keys or tags prefixed with #
+      - "#minecraft:base_stone_overworld"
+    milestones:
+    - amount: 100000
+      description: "<green>Homes freischalten"
+      rewards:
+      - type: "game-setting"          # sets a /gamesettings value
+        setting: "homes-enabled"
+        value: "true"
+      - type: "broadcast"             # message, title and subtitle are paths in the language file, all optional
+        message: "event.goal.reward.homes-unlocked"
+        sound: "minecraft:ui.toast.challenge_complete"
+      - type: "command"               # runs as console
+        command: "say Homes are unlocked"
+```
+
+- Only players in survival or adventure mode contribute. Blocks placed by players or formed by stone generators do not count.
+- Progress is saved every 30 seconds and on shutdown.
+- Players see a short bossbar while contributing, progress is broadcast at 25, 50 and 75 % of the next milestone.
+
+#### Placeholders (PlaceholderAPI)
+
+`%yasmpp_goal_<goal>_<field>%` with the fields `name`, `progress`, `target` (next milestone), `final` (last milestone), `percent` (towards the next milestone), `stage` (reached milestones), `completed` and `contribution` (of the player), e.g. `%yasmpp_goal_mine-stone_percent%`.

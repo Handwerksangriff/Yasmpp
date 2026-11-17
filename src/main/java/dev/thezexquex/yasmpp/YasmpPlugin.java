@@ -37,6 +37,7 @@ import dev.thezexquex.yasmpp.hooks.PlanHook;
 import dev.thezexquex.yasmpp.modules.blockdamage.ExplosionBlockDamageListener;
 import dev.thezexquex.yasmpp.modules.chat.ChatListener;
 import dev.thezexquex.yasmpp.modules.goals.GoalListener;
+import dev.thezexquex.yasmpp.modules.goals.GoalPlaceholders;
 import dev.thezexquex.yasmpp.modules.goals.GoalService;
 import dev.thezexquex.yasmpp.modules.goals.PlacedBlockTracker;
 import dev.thezexquex.yasmpp.modules.joinleavemessage.PlayerJoinListener;
@@ -53,6 +54,8 @@ import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
 import dev.thezexquex.yasmpp.modules.respawn.RespawnListener;
 import dev.thezexquex.yasmpp.modules.signedit.SignEditListener;
 import dev.thezexquex.yasmpp.modules.spawnelytra.ElytraManager;
+import dev.thezexquex.yasmpp.placeholder.PlaceholderRegistry;
+import dev.thezexquex.yasmpp.placeholder.YasmppExpansion;
 import dev.thezexquex.yasmpp.modules.spawnelytra.listener.*;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -78,10 +81,12 @@ public class YasmpPlugin extends PaperAstraPlugin {
     private ElytraManager elytraManager;
     private NetherPortalManager netherPortalManager;
     private GameSettingRegistry gameSettingRegistry;
+    private PlaceholderRegistry placeholderRegistry;
 
     @Override
     public void onPluginEnable() {
         gameSettingRegistry = new GameSettingRegistry();
+        placeholderRegistry = new PlaceholderRegistry();
         reloadPlugin();
         initDataServices();
         applyListeners();
@@ -100,6 +105,11 @@ public class YasmpPlugin extends PaperAstraPlugin {
         netherPortalManager.respawnPortal();
 
         Permissions.ALL_PERMISSIONS.forEach(permission -> Bukkit.getPluginManager().addPermission(new Permission(permission)));
+
+        // Registered last, so that every module had the chance to add its placeholders
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            new YasmppExpansion(this, placeholderRegistry).register();
+        }
     }
 
     private void registerGameSettings() {
@@ -242,6 +252,10 @@ public class YasmpPlugin extends PaperAstraPlugin {
         var pluginManager = getServer().getPluginManager();
         pluginManager.registerEvents(placedBlockTracker, this);
         pluginManager.registerEvents(new GoalListener(goalService, placedBlockTracker), this);
+
+        placeholderRegistry.register(GoalPlaceholders.PREFIX, new GoalPlaceholders(goalService));
+        new GoalsCommand(this, goalService).apply(commandManager);
+        new GoalCommand(this, goalService).apply(commandManager);
     }
 
     private void initDataServices() {
@@ -319,6 +333,10 @@ public class YasmpPlugin extends PaperAstraPlugin {
 
     public GameSettingRegistry gameSettingRegistry() {
         return gameSettingRegistry;
+    }
+
+    public PlaceholderRegistry placeholderRegistry() {
+        return placeholderRegistry;
     }
 
     public ServiceRegistry<PaperAstraPlugin> serviceRegistry() {

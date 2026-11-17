@@ -14,7 +14,14 @@ import java.util.Map;
 public class GoalsConfiguration {
     private static final String UNLOCK_SOUND = "minecraft:ui.toast.challenge_complete";
 
-    private final Map<String, GlobalGoal> goals = defaultGoals();
+    // Not final, final fields are not filled from the file
+    private Map<String, GlobalGoal> goals = defaultGoals();
+    private List<String> guiStructure = List.of(
+            "x x x x x x x x x",
+            "x . . . . . . . x",
+            "x . . . . . . . x",
+            "x x x x x x x x x"
+    );
 
     private static Map<String, GlobalGoal> defaultGoals() {
         var goals = new LinkedHashMap<String, GlobalGoal>();
@@ -22,7 +29,7 @@ public class GoalsConfiguration {
                 "<gray>Steinbruch",
                 "STONE",
                 new Trigger(TriggerType.BLOCK_BREAK, List.of("#minecraft:base_stone_overworld")),
-                List.of(new Milestone(20, List.of(
+                List.of(new Milestone(100_000, "<green>Homes freischalten", List.of(
                         new GameSettingReward("homes-enabled", "true"),
                         new BroadcastReward("event.goal.reward.homes-unlocked", null, null, UNLOCK_SOUND)
                 )))
@@ -31,7 +38,7 @@ public class GoalsConfiguration {
                 "<dark_green>Zombiejagd",
                 "ZOMBIE_HEAD",
                 new Trigger(TriggerType.ENTITY_KILL, List.of("minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager")),
-                List.of(new Milestone(1_0, List.of(
+                List.of(new Milestone(1_000, "<green>/home-Cooldown auf 5 Sekunden", List.of(
                         new GameSettingReward("home-cooldown", "5"),
                         new BroadcastReward("event.goal.reward.home-cooldown-reduced", null, null, UNLOCK_SOUND)
                 )))
@@ -41,5 +48,9 @@ public class GoalsConfiguration {
 
     public Map<String, GlobalGoal> goals() {
         return goals;
+    }
+
+    public List<String> guiStructure() {
+        return guiStructure;
     }
 }
