@@ -1,0 +1,152 @@
+package dev.thezexquex.yasmpp.modules.goals;
+
+import de.unknowncity.astralib.common.service.Service;
+import de.unknowncity.astralib.paper.api.plugin.PaperAstraPlugin;
+import dev.thezexquex.yasmpp.YasmpPlugin;
+import dev.thezexquex.yasmpp.modules.progression.display.ProgressBossBar;
+import dev.thezexquex.yasmpp.modules.progression.progress.PercentThresholds;
+import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
+import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Keyed;
+import org.bukkit.entity.Player;
+import org.spongepowered.configurate.NodePath;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/**
+ * Counts contributions to the global goals and grants the milestone rewards.
+ * <p>
+ * Must only be accessed from the main thread.
+ */
+public class GoalService implements Service<PaperAstraPlugin> {
+    // 100 % is announced by the milestone itself
+    private static final int[] ANNOUNCED_PERCENTS = {25, 50, 75};
+
+    private final YasmpPlugin plugin;
+    private final ProgressService progressService;
+    private final ProgressBossBar bossBar;
+    private List<LoadedGoal> goals = List.of();
+
+    public GoalService(YasmpPlugin plugin, ProgressService progressService) {
+        this.plugin = plugin;
+        this.progressService = progressService;
+        this.bossBar = new ProgressBossBar(plugin, Duration.ofSeconds(5), BossBar.Color.GREEN);
+    }
+
+    @Override
+    public void startup() {
+        reload();
+    }
+
+    @Override
+    public void shutdown() {
+        bossBar.hideAll();
+    }
+
+    /**
+     * Loads the goals from the current configuration and grants milestones that are reached by now,
+     * e.g. because a milestone amount was lowered.
+     */
+    public void reload() {
+        goals = plugin.goalsConfiguration().main().goals().entrySet().stream()
+                .flatMap(entry -> LoadedGoal.load(entry.getKey(), entry.getValue()).stream())
+                .toList();
+        goals.forEach(this::reachMilestones);
+    }
+
+    public List<LoadedGoal> goals() {
+        return goals;
+    }
+
+    public Optional<LoadedGoal> goal(String id) {
+        return goals.stream().filter(goal -> goal.id().equals(id)).findFirst();
+    }
+
+    public long progress(LoadedGoal goal) {
+        return progressService.value(goal.progressKey());
+    }
+
+    public int stage(LoadedGoal goal) {
+        return progressService.stage(goal.progressKey());
+    }
+
+    public boolean isCompleted(LoadedGoal goal) {
+        return goal.isCompleted(stage(goal));
+    }
+
+    /**
+     * @return whether any goal counts this action, completed goals included
+     */
+    public boolean tracks(TriggerType type, Keyed target) {
+        return goals.stream().anyMatch(goal -> goal.matcher().matches(type, target));
+    }
+
+    public void contribute(Player player, TriggerType type, Keyed target) {
+        matchingOpenGoals(type, target).forEach(goal -> {
+            var key = goal.progressKey();
+            var milestoneAmount = goal.milestoneAt(stage(goal)).amount();
+            var before = progress(goal);
+            var after = progressService.add(key, player.getUniqueId(), 1);
+
+            PercentThresholds.highestCrossed(before, after, milestoneAmount, ANNOUNCED_PERCENTS).ifPresent(percent ->
+                    plugin.messenger().broadcastMessage(
+                            NodePath.path("event", "goal", "progress"),
+                            placeholders(goal, after, milestoneAmount),
+                            Placeholder.unparsed("percent", String.valueOf(percent))
+                    ));
+
+            reachMilestones(goal);
+            showBossBar(player, goal);
+        });
+    }
+
+    private Stream<LoadedGoal> matchingOpenGoals(TriggerType type, Keyed target) {
+        return goals.stream().filter(goal -> goal.matcher().matches(type, target) && !isCompleted(goal));
+    }
+
+    private void reachMilestones(LoadedGoal goal) {
+        var stage = stage(goal);
+        var progress = progress(goal);
+        while (!goal.isCompleted(stage) && progress >= goal.milestoneAt(stage).amount()) {
+            var milestone = goal.milestoneAt(stage);
+            stage++;
+            // Persisted before granting, so a crash can never grant the rewards twice
+            progressService.setStage(goal.progressKey(), stage);
+
+            var placeholders = placeholders(goal, progress, milestone.amount());
+            plugin.messenger().broadcastMessage(NodePath.path("event", "goal", "milestone"), placeholders);
+            milestone.rewards().forEach(reward -> reward.grant(plugin, placeholders));
+        }
+    }
+
+    private void showBossBar(Player player, LoadedGoal goal) {
+        var progress = progress(goal);
+        var target = goal.milestoneAt(stage(goal)).amount();
+        var name = plugin.messenger().component(
+                player,
+                NodePath.path("event", "goal", "bossbar"),
+                placeholders(goal, progress, target),
+                Placeholder.unparsed("contribution", format(progressService.contribution(goal.progressKey(), player.getUniqueId())))
+        );
+        bossBar.show(player, goal.progressKey(), name, target == 0 ? 1f : (float) progress / target);
+    }
+
+    private TagResolver placeholders(LoadedGoal goal, long progress, long target) {
+        return TagResolver.resolver(
+                Placeholder.parsed("goal", goal.goal().displayName()),
+                Placeholder.unparsed("progress", format(progress)),
+                Placeholder.unparsed("target", format(target))
+        );
+    }
+
+    public static String format(long number) {
+        return String.format(Locale.GERMAN, "%,d", number);
+    }
+}

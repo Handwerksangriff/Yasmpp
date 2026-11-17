@@ -1,0 +1,45 @@
+package dev.thezexquex.yasmpp.configuration;
+
+import dev.thezexquex.yasmpp.modules.goals.GlobalGoal;
+import dev.thezexquex.yasmpp.modules.goals.Milestone;
+import dev.thezexquex.yasmpp.modules.progression.reward.BroadcastReward;
+import dev.thezexquex.yasmpp.modules.progression.reward.GameSettingReward;
+import dev.thezexquex.yasmpp.modules.progression.trigger.Trigger;
+import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class GoalsConfiguration {
+    private static final String UNLOCK_SOUND = "minecraft:ui.toast.challenge_complete";
+
+    private final Map<String, GlobalGoal> goals = defaultGoals();
+
+    private static Map<String, GlobalGoal> defaultGoals() {
+        var goals = new LinkedHashMap<String, GlobalGoal>();
+        goals.put("mine-stone", new GlobalGoal(
+                "<gray>Steinbruch",
+                "STONE",
+                new Trigger(TriggerType.BLOCK_BREAK, List.of("#minecraft:base_stone_overworld")),
+                List.of(new Milestone(20, List.of(
+                        new GameSettingReward("homes-enabled", "true"),
+                        new BroadcastReward("event.goal.reward.homes-unlocked", null, null, UNLOCK_SOUND)
+                )))
+        ));
+        goals.put("kill-zombies", new GlobalGoal(
+                "<dark_green>Zombiejagd",
+                "ZOMBIE_HEAD",
+                new Trigger(TriggerType.ENTITY_KILL, List.of("minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager")),
+                List.of(new Milestone(1_0, List.of(
+                        new GameSettingReward("home-cooldown", "5"),
+                        new BroadcastReward("event.goal.reward.home-cooldown-reduced", null, null, UNLOCK_SOUND)
+                )))
+        ));
+        return goals;
+    }
+
+    public Map<String, GlobalGoal> goals() {
+        return goals;
+    }
+}

@@ -314,4 +314,11 @@ event:
     filter:
       block: "<prefix><red>Deine Chatnachricht enthält verbotene Ausdrücke!"
       notify: "<yellow>[<dark_red><bold>Chat Violation<yellow>] <bold><white> von <yellow><violator> <white>-> <input>"
+  goal:
+    bossbar: "<goal> <gray>(<yellow><progress><gray>/<yellow><target><gray>) <dark_gray>| <gray>Dein Beitrag: <yellow><contribution>"
+    progress: "<prefix><gray>Das Gemeinschaftsziel <goal> <gray>ist zu <yellow><percent>% <gray>erreicht! <dark_gray>(<yellow><progress><dark_gray>/<yellow><target><dark_gray>)"
+    milestone: "<prefix><green><bold>Gemeinschaftsziel erreicht!</bold> <goal> <green>hat <yellow><target> <green>erreicht!"
+    reward:
+      homes-unlocked: "<prefix><green>Homes wurden freigeschaltet! Nutze <yellow>/sethome<green>, um dein erstes Home zu setzen."
+      home-cooldown-reduced: "<prefix><green>Der Cooldown von <yellow>/home <green>wurde verringert!"
 actionbar: "<yellow>%headblocks_current% von %headblocks_max% Geschenken gefunden"

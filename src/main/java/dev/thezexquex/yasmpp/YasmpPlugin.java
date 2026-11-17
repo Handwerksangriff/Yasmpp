@@ -17,6 +17,7 @@ import dev.chojo.ocular.key.Key;
 import dev.thezexquex.yasmpp.commands.*;
 import dev.thezexquex.yasmpp.commands.admin.*;
 import dev.thezexquex.yasmpp.configuration.CountdownConfiguration;
+import dev.thezexquex.yasmpp.configuration.GoalsConfiguration;
 import dev.thezexquex.yasmpp.configuration.PortalConfiguration;
 import dev.thezexquex.yasmpp.configuration.YasmppConfiguration;
 import dev.thezexquex.yasmpp.configuration.migrations.V1DatabaseSettingsMigration;
@@ -35,6 +36,9 @@ import dev.thezexquex.yasmpp.gamesettings.IntegerGameSetting;
 import dev.thezexquex.yasmpp.hooks.PlanHook;
 import dev.thezexquex.yasmpp.modules.blockdamage.ExplosionBlockDamageListener;
 import dev.thezexquex.yasmpp.modules.chat.ChatListener;
+import dev.thezexquex.yasmpp.modules.goals.GoalListener;
+import dev.thezexquex.yasmpp.modules.goals.GoalService;
+import dev.thezexquex.yasmpp.modules.goals.PlacedBlockTracker;
 import dev.thezexquex.yasmpp.modules.joinleavemessage.PlayerJoinListener;
 import dev.thezexquex.yasmpp.modules.joinleavemessage.PlayerQuitListener;
 import dev.thezexquex.yasmpp.modules.lockportal.LockPortalListener;
@@ -65,6 +69,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
     private Configurations<YasmppConfiguration> mainConfiguration;
     private Configurations<CountdownConfiguration> countdownConfiguration;
     private Configurations<PortalConfiguration> portalConfiguration;
+    private Configurations<GoalsConfiguration> goalsConfiguration;
 
     private PaperMessenger messenger;
     private LocationService locationService;
@@ -85,6 +90,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         hookRegistry.register(new PlanHook(this));
 
         registerGameSettings();
+        initGoals();
 
         applyCommands();
         elytraManager = new ElytraManager(this);
@@ -114,6 +120,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         if (netherPortalManager != null) {
             netherPortalManager.reload();
         }
+        serviceRegistry.getRegistered(GoalService.class).ifPresent(GoalService::reload);
     }
 
     @Override
@@ -158,12 +165,14 @@ public class YasmpPlugin extends PaperAstraPlugin {
         var mainKey = Key.builder(Path.of("config.yml"), YasmppConfiguration::new).build();
         var countdownKey = Key.builder(Path.of("countdowns.yml"), CountdownConfiguration::new).build();
         var portalKey = Key.builder(Path.of("portal.yml"), PortalConfiguration::new).build();
+        var goalsKey = Key.builder(Path.of("goals.yml"), GoalsConfiguration::new).build();
 
         var basePath = getDataPath();
 
         mainConfiguration = Configurations.builder(mainKey, new YamlDataFormat()).setBase(basePath).build();
         countdownConfiguration = Configurations.builder(countdownKey, new YamlDataFormat()).setBase(basePath).build();
         portalConfiguration = Configurations.builder(portalKey, new YamlDataFormat()).setBase(basePath).build();
+        goalsConfiguration = Configurations.builder(goalsKey, new YamlDataFormat()).setBase(basePath).build();
     }
 
     private void applyListeners() {
@@ -218,6 +227,20 @@ public class YasmpPlugin extends PaperAstraPlugin {
         new SysInfoCommand(this).apply(commandManager);
     }
 
+    /**
+     * Needs the game settings, since reaching a milestone on startup may already grant rewards.
+     */
+    private void initGoals() {
+        var progressService = serviceRegistry.getRegistered(ProgressService.class).orElseThrow();
+        var goalService = new GoalService(this, progressService);
+        serviceRegistry.register(goalService);
+
+        var placedBlockTracker = new PlacedBlockTracker(this, goalService);
+        var pluginManager = getServer().getPluginManager();
+        pluginManager.registerEvents(placedBlockTracker, this);
+        pluginManager.registerEvents(new GoalListener(goalService, placedBlockTracker), this);
+    }
+
     private void initDataServices() {
         var queryConfig = StandardDataBaseProvider.updateAndConnectToDataBase(
                 mainConfiguration.main().database(),
@@ -251,6 +274,10 @@ public class YasmpPlugin extends PaperAstraPlugin {
 
     public Configurations<PortalConfiguration> portalConfiguration() {
         return portalConfiguration;
+    }
+
+    public Configurations<GoalsConfiguration> goalsConfiguration() {
+        return goalsConfiguration;
     }
 
     public PaperMessenger messenger() {
