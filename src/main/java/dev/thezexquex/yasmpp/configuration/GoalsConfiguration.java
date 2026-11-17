@@ -26,19 +26,19 @@ public class GoalsConfiguration {
     private static Map<String, GlobalGoal> defaultGoals() {
         var goals = new LinkedHashMap<String, GlobalGoal>();
         goals.put("mine-stone", new GlobalGoal(
-                "<gray>Steinbruch",
+                "gui.goals.name.mine-stone",
                 "STONE",
                 new Trigger(TriggerType.BLOCK_BREAK, List.of("#minecraft:base_stone_overworld")),
-                List.of(new Milestone(100_000, "<green>Homes freischalten", List.of(
+                List.of(new Milestone(100_000, "gui.goals.milestone.homes-unlocked", List.of(
                         new GameSettingReward("homes-enabled", "true"),
                         new BroadcastReward("event.goal.reward.homes-unlocked", null, null, UNLOCK_SOUND)
                 )))
         ));
         goals.put("kill-zombies", new GlobalGoal(
-                "<dark_green>Zombiejagd",
+                "gui.goals.name.kill-zombies",
                 "ZOMBIE_HEAD",
                 new Trigger(TriggerType.ENTITY_KILL, List.of("minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager")),
-                List.of(new Milestone(1_000, "<green>/home-Cooldown auf 5 Sekunden", List.of(
+                List.of(new Milestone(1_000, "gui.goals.milestone.home-cooldown-reduced", List.of(
                         new GameSettingReward("home-cooldown", "5"),
                         new BroadcastReward("event.goal.reward.home-cooldown-reduced", null, null, UNLOCK_SOUND)
                 )))

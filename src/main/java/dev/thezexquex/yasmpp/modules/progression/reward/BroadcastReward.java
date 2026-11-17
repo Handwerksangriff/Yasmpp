@@ -1,12 +1,12 @@
 package dev.thezexquex.yasmpp.modules.progression.reward;
 
 import dev.thezexquex.yasmpp.YasmpPlugin;
+import dev.thezexquex.yasmpp.message.LanguagePaths;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
-import org.spongepowered.configurate.NodePath;
 
 import java.time.Duration;
 
@@ -28,7 +28,7 @@ public record BroadcastReward(
     @Override
     public void grant(YasmpPlugin plugin, TagResolver placeholders) {
         if (message != null) {
-            plugin.messenger().broadcastMessage(path(message), placeholders);
+            plugin.messenger().broadcastMessage(LanguagePaths.parse(message), placeholders);
         }
         plugin.getServer().getOnlinePlayers().forEach(player -> {
             if (title != null || subtitle != null) {
@@ -45,10 +45,6 @@ public record BroadcastReward(
     }
 
     private static Component component(YasmpPlugin plugin, Player player, @Nullable String dotted, TagResolver placeholders) {
-        return dotted == null ? Component.empty() : plugin.messenger().component(player, path(dotted), placeholders);
-    }
-
-    private static NodePath path(String dotted) {
-        return NodePath.path((Object[]) dotted.split("\\."));
+        return dotted == null ? Component.empty() : plugin.messenger().component(player, LanguagePaths.parse(dotted), placeholders);
     }
 }

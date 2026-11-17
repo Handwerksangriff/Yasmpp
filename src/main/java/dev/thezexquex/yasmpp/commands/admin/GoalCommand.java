@@ -79,9 +79,7 @@ public class GoalCommand extends PaperCommand<YasmpPlugin> {
             }
             change.accept(goal.get(), amount.orElse(0L));
             plugin.messenger().sendMessage(sender, NodePath.path("command", "goal", action),
-                    Placeholder.parsed("goal", goal.get().goal().displayName()),
-                    Placeholder.unparsed("progress", GoalService.format(goalService.progress(goal.get()))),
-                    Placeholder.unparsed("target", GoalService.format(goal.get().finalAmount()))
+                    goalService.placeholders(goal.get(), plugin.language(sender), goalService.progress(goal.get()), goal.get().finalAmount())
             );
         });
     }

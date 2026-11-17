@@ -1,9 +1,11 @@
 package dev.thezexquex.yasmpp.modules.goals;
 
+import de.unknowncity.astralib.common.message.lang.Language;
 import de.unknowncity.astralib.common.service.Service;
 import de.unknowncity.astralib.paper.api.plugin.PaperAstraPlugin;
 import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.gamesettings.GameSetting;
+import dev.thezexquex.yasmpp.message.LanguagePaths;
 import dev.thezexquex.yasmpp.modules.progression.display.ProgressBossBar;
 import dev.thezexquex.yasmpp.modules.progression.progress.Contribution;
 import dev.thezexquex.yasmpp.modules.progression.progress.PercentThresholds;
@@ -11,6 +13,7 @@ import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
 import dev.thezexquex.yasmpp.modules.progression.reward.GameSettingReward;
 import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Keyed;
@@ -158,7 +161,7 @@ public class GoalService implements Service<PaperAstraPlugin> {
             PercentThresholds.highestCrossed(before, after, milestoneAmount, ANNOUNCED_PERCENTS).ifPresent(percent ->
                     plugin.messenger().broadcastMessage(
                             NodePath.path("event", "goal", "progress"),
-                            placeholders(goal, after, milestoneAmount),
+                            placeholders(goal, defaultLanguage(), after, milestoneAmount),
                             Placeholder.unparsed("percent", String.valueOf(percent))
                     ));
 
@@ -180,7 +183,8 @@ public class GoalService implements Service<PaperAstraPlugin> {
             // Persisted before granting, so a crash can never grant the rewards twice
             progressService.setStage(goal.progressKey(), stage);
 
-            var placeholders = placeholders(goal, progress, milestone.amount());
+            // Broadcasts and rewards reach everyone at once, so they use the default language
+            var placeholders = placeholders(goal, defaultLanguage(), progress, milestone.amount());
             plugin.messenger().broadcastMessage(NodePath.path("event", "goal", "milestone"), placeholders);
             milestone.rewards().forEach(reward -> reward.grant(plugin, placeholders));
         }
@@ -192,15 +196,26 @@ public class GoalService implements Service<PaperAstraPlugin> {
         var name = plugin.messenger().component(
                 player,
                 NodePath.path("event", "goal", "bossbar"),
-                placeholders(goal, progress, target),
+                placeholders(goal, plugin.language(player), progress, target),
                 Placeholder.unparsed("contribution", format(progressService.contribution(goal.progressKey(), player.getUniqueId())))
         );
         bossBar.show(player, goal.progressKey(), name, target == 0 ? 1f : (float) progress / target);
     }
 
-    private TagResolver placeholders(LoadedGoal goal, long progress, long target) {
+    /**
+     * @return the goal's name from the language file
+     */
+    public Component displayName(LoadedGoal goal, Language language) {
+        return plugin.messenger().component(language, LanguagePaths.parse(goal.goal().displayName()));
+    }
+
+    public Language defaultLanguage() {
+        return plugin.language(plugin.getServer().getConsoleSender());
+    }
+
+    public TagResolver placeholders(LoadedGoal goal, Language language, long progress, long target) {
         return TagResolver.resolver(
-                Placeholder.parsed("goal", goal.goal().displayName()),
+                Placeholder.component("goal", displayName(goal, language)),
                 Placeholder.unparsed("progress", format(progress)),
                 Placeholder.unparsed("target", format(target))
         );

@@ -106,7 +106,7 @@ Goals are configured in `goals.yml`. Every goal has a trigger and one or more mi
 ```yaml
 goals:
   mine-stone:
-    displayName: "<gray>Steinbruch"   # MiniMessage
+    displayName: "gui.goals.name.mine-stone"  # path in the language file
     icon: "STONE"                     # shown in /goals
     trigger:
       type: "BLOCK_BREAK"             # BLOCK_BREAK or ENTITY_KILL
@@ -114,7 +114,7 @@ goals:
       - "#minecraft:base_stone_overworld"
     milestones:
     - amount: 100000
-      description: "<green>Homes freischalten"
+      description: "gui.goals.milestone.homes-unlocked"  # path in the language file, shown in /goals
       rewards:
       - type: "game-setting"          # sets a /gamesettings value
         setting: "homes-enabled"

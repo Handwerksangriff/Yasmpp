@@ -17,6 +17,13 @@ gui:
       top-header: "<!i><gray>Top-Beitragende:"
       top-entry: "<!i> <gray><rank>. <yellow><player> <dark_gray>(<gray><amount><dark_gray>)"
       completed: "<!i><green><bold>Abgeschlossen!"
+    # Goal names and milestone descriptions, referenced by path in goals.yml
+    name:
+      mine-stone: "<gray>Steinbruch"
+      kill-zombies: "<dark_green>Zombiejagd"
+    milestone:
+      homes-unlocked: "<green>Homes freischalten"
+      home-cooldown-reduced: "<green>/home-Cooldown auf 5 Sekunden"
   homeslotshop:
     title: "              <gradient:#00bbff:#0055ff:#00bbff>Hᴏᴍᴇ Sʜᴏᴘ"
     item:

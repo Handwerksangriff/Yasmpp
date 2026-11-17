@@ -2,6 +2,7 @@ package dev.thezexquex.yasmpp.modules.goals;
 
 import de.unknowncity.astralib.paper.api.item.ItemBuilder;
 import dev.thezexquex.yasmpp.YasmpPlugin;
+import dev.thezexquex.yasmpp.message.LanguagePaths;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -54,7 +55,7 @@ public class GoalsGui {
         var target = goal.milestoneAt(stage).amount();
         var percent = GoalService.percent(progress, target);
 
-        var goalName = Placeholder.parsed("goal", goal.goal().displayName());
+        var goalName = Placeholder.component("goal", goalService.displayName(goal, plugin.language(player)));
 
         var lore = new ArrayList<>(messenger.componentList(player, NodePath.path("gui", "goals", "item", "lore"),
                 goalName,
@@ -71,7 +72,9 @@ public class GoalsGui {
             var state = i < stage ? "milestone-reached" : "milestone-open";
             lore.add(messenger.component(player, NodePath.path("gui", "goals", "item", state),
                     Placeholder.unparsed("amount", GoalService.format(milestone.amount())),
-                    Placeholder.parsed("description", milestone.description() == null ? "" : milestone.description())
+                    Placeholder.component("description", milestone.description() == null
+                            ? Component.empty()
+                            : messenger.component(player, LanguagePaths.parse(milestone.description())))
             ));
         }
 

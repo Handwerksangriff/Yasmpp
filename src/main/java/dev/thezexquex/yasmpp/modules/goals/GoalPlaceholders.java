@@ -1,7 +1,6 @@
 package dev.thezexquex.yasmpp.modules.goals;
 
 import dev.thezexquex.yasmpp.placeholder.PlaceholderHandler;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +35,8 @@ public class GoalPlaceholders implements PlaceholderHandler {
         var stage = goalService.stage(goal);
         var target = goal.milestoneAt(stage).amount();
         return switch (field) {
-            case "name" -> LegacyComponentSerializer.legacySection().serialize(MiniMessage.miniMessage().deserialize(goal.goal().displayName()));
+            // PlaceholderAPI may ask without a player, so the name is always in the default language
+            case "name" -> LegacyComponentSerializer.legacySection().serialize(goalService.displayName(goal, goalService.defaultLanguage()));
             case "progress" -> GoalService.format(progress);
             case "target" -> GoalService.format(target);
             case "final" -> GoalService.format(goal.finalAmount());
