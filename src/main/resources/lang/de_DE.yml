@@ -24,6 +24,7 @@ command:
     success: "<prefix><green>Du hast einen neuen Homeslot freiigechaltet und hast nun <yellow><total>"
   home:
     success: "<prefix><green>Du wurdest zu <yellow><home-name> <green>teleportiert!"
+    locked: "<prefix><red>Homes sind noch gesperrt! Schaltet sie gemeinsam über ein Gemeinschaftsziel frei."
     notfound: "<prefix><red>Es wurde kein Home namens <yellow><home-name> <red>gefunden"
   sethome:
     success: "<prefix><green>Du hast ein Home gesetzt: <yellow><home-name>"

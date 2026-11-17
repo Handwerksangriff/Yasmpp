@@ -6,6 +6,7 @@ import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.commands.util.CountDownMessenger;
 import dev.thezexquex.yasmpp.configuration.settings.CountDownEntry;
 import dev.thezexquex.yasmpp.data.adapter.LocationAdapter;
+import dev.thezexquex.yasmpp.modules.goals.GoalService;
 import dev.thezexquex.yasmpp.util.PlayerProgressUtil;
 import net.kyori.adventure.title.Title;
 import org.bukkit.command.CommandSender;
@@ -112,31 +113,29 @@ public class GameCommand extends PaperCommand<YasmpPlugin> {
         var location = plugin.locationService().getLocation("spawn");
 
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-
-            if (location.isEmpty()) {
-                return;
-            }
-
-            var loc = LocationAdapter.adapt(location.get().locationContainer(), plugin.getServer());
-
-            plugin.getServer().getOnlinePlayers().forEach(player -> {
-                player.teleportAsync(loc);
-                if (isHardReset) {
+            if (isHardReset) {
+                plugin.serviceRegistry().getRegistered(GoalService.class).ifPresent(GoalService::resetAll);
+                plugin.getServer().getOnlinePlayers().forEach(player -> {
                     PlayerProgressUtil.revokeAllAdvancements(player);
                     PlayerProgressUtil.revokeAllRecipes(player);
                     PlayerProgressUtil.clearEnderChest(player);
                     PlayerProgressUtil.clearInventory(player);
-                }
-            });
+                });
+            }
 
-            var worldBorder = loc.getWorld().getWorldBorder();
+            if (location.isPresent()) {
+                var loc = LocationAdapter.adapt(location.get().locationContainer(), plugin.getServer());
+                plugin.getServer().getOnlinePlayers().forEach(player -> {
+                    player.teleportAsync(loc);
+                });
+                var worldBorder = loc.getWorld().getWorldBorder();
 
-            worldBorder.setCenter(loc);
+                worldBorder.setCenter(loc);
 
-            var borderDiameterInLobby = plugin.configuration()
-                    .main().general().border().borderDiameterLobbyPhase();
-            worldBorder.setSize(borderDiameterInLobby);
-
+                var borderDiameterInLobby = plugin.configuration()
+                        .main().general().border().borderDiameterLobbyPhase();
+                worldBorder.setSize(borderDiameterInLobby);
+            }
         });
 
         plugin.messenger().broadcastMessage(

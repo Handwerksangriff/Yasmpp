@@ -6,6 +6,9 @@ import org.bukkit.Material;
 import java.util.List;
 
 public class HomeSettings {
+    // Unlocked by a global goal
+    private boolean enabled = false;
+    private int teleportCoolDownInSeconds = 10;
     private final List<HomeSlot> homeSlots = List.of(
             new HomeSlot(1, Material.DIAMOND.name(), 64),
             new HomeSlot(2, Material.DIAMOND.name(), 256),
@@ -20,6 +23,22 @@ public class HomeSettings {
             "x . . . . . . . x",
             "x x x x x x x x x"
     );
+
+    public boolean enabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public int teleportCoolDownInSeconds() {
+        return teleportCoolDownInSeconds;
+    }
+
+    public void setTeleportCoolDownInSeconds(int teleportCoolDownInSeconds) {
+        this.teleportCoolDownInSeconds = teleportCoolDownInSeconds;
+    }
 
     public List<HomeSlot> homeSlots() {
         return homeSlots;

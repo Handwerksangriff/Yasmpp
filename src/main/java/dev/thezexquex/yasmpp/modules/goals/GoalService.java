@@ -3,9 +3,11 @@ package dev.thezexquex.yasmpp.modules.goals;
 import de.unknowncity.astralib.common.service.Service;
 import de.unknowncity.astralib.paper.api.plugin.PaperAstraPlugin;
 import dev.thezexquex.yasmpp.YasmpPlugin;
+import dev.thezexquex.yasmpp.gamesettings.GameSetting;
 import dev.thezexquex.yasmpp.modules.progression.display.ProgressBossBar;
 import dev.thezexquex.yasmpp.modules.progression.progress.PercentThresholds;
 import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
+import dev.thezexquex.yasmpp.modules.progression.reward.GameSettingReward;
 import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -59,6 +61,24 @@ public class GoalService implements Service<PaperAstraPlugin> {
                 .flatMap(entry -> LoadedGoal.load(entry.getKey(), entry.getValue()).stream())
                 .toList();
         goals.forEach(this::reachMilestones);
+    }
+
+    /**
+     * Resets the progress of all goals and restores the default of every game setting a goal rewards,
+     * so that everything unlocked by goals is locked again.
+     */
+    public void resetAll() {
+        bossBar.hideAll();
+        goals.forEach(goal -> progressService.reset(goal.progressKey()));
+
+        goals.stream()
+                .flatMap(goal -> goal.milestones().stream())
+                .flatMap(milestone -> milestone.rewards().stream())
+                .filter(GameSettingReward.class::isInstance)
+                .map(reward -> ((GameSettingReward) reward).setting())
+                .distinct()
+                .forEach(setting -> plugin.gameSettingRegistry().get(setting).ifPresent(GameSetting::resetToDefault));
+        plugin.configuration().save();
     }
 
     public List<LoadedGoal> goals() {

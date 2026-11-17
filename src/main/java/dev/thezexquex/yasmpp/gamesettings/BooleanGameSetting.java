@@ -4,8 +4,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class BooleanGameSetting extends GameSetting<Boolean> {
-    public BooleanGameSetting(String id, String description, Supplier<Boolean> getter, Consumer<Boolean> setter) {
-        super(id, description, getter, setter);
+    public BooleanGameSetting(String id, String description, Supplier<Boolean> getter, Consumer<Boolean> setter, Supplier<Boolean> defaultValue) {
+        super(id, description, getter, setter, defaultValue);
     }
 
     @Override
