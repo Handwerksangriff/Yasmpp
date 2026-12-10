@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Goal placeholders, {@code %yasmpp_goal_<goal id>_<field>%} with the fields
  * {@code name}, {@code progress}, {@code target} (next milestone), {@code final} (last milestone), {@code percent}
- * (towards the next milestone), {@code stage} (reached milestones), {@code completed} and {@code contribution} (of the player).
+ * (towards the next milestone), {@code stage} (reached milestones), {@code unlocked}, {@code completed} and {@code contribution} (of the player).
  */
 public class GoalPlaceholders implements PlaceholderHandler {
     public static final String PREFIX = "goal_";
@@ -42,6 +42,7 @@ public class GoalPlaceholders implements PlaceholderHandler {
             case "final" -> GoalService.format(goal.finalAmount());
             case "percent" -> String.valueOf(GoalService.percent(progress, target));
             case "stage" -> String.valueOf(stage);
+            case "unlocked" -> String.valueOf(goalService.isUnlocked(goal));
             case "completed" -> String.valueOf(goal.isCompleted(stage));
             case "contribution" -> player == null ? "" : GoalService.format(goalService.contribution(goal, player.getUniqueId()));
             default -> null;

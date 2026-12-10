@@ -4,13 +4,12 @@ import de.unknowncity.astralib.common.message.lang.Language;
 import de.unknowncity.astralib.common.service.Service;
 import de.unknowncity.astralib.paper.api.plugin.PaperAstraPlugin;
 import dev.thezexquex.yasmpp.YasmpPlugin;
-import dev.thezexquex.yasmpp.gamesettings.GameSetting;
 import dev.thezexquex.yasmpp.message.LanguagePaths;
 import dev.thezexquex.yasmpp.modules.progression.display.ProgressBossBar;
 import dev.thezexquex.yasmpp.modules.progression.progress.Contribution;
 import dev.thezexquex.yasmpp.modules.progression.progress.PercentThresholds;
 import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
-import dev.thezexquex.yasmpp.modules.progression.reward.GameSettingReward;
+import dev.thezexquex.yasmpp.modules.progression.reward.Reward;
 import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -21,14 +20,17 @@ import org.bukkit.entity.Player;
 import org.spongepowered.configurate.NodePath;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Stream;
+import java.util.logging.Level;
 
 /**
- * Counts contributions to the global goals and grants the milestone rewards.
+ * Counts contributions to the goal paths, unlocks their steps one after another and grants the milestone rewards.
+ * <p>
+ * A step only counts once the step before it is completed, so its progress starts when it is unlocked.
  * <p>
  * Changes must only be made on the main thread. Reading is safe from any thread, e.g. for placeholders.
  */
@@ -39,6 +41,7 @@ public class GoalService implements Service<PaperAstraPlugin> {
     private final YasmpPlugin plugin;
     private final ProgressService progressService;
     private final ProgressBossBar bossBar;
+    private volatile List<LoadedPath> paths = List.of();
     private volatile List<LoadedGoal> goals = List.of();
 
     public GoalService(YasmpPlugin plugin, ProgressService progressService) {
@@ -58,62 +61,88 @@ public class GoalService implements Service<PaperAstraPlugin> {
     }
 
     /**
-     * Loads the goals from the current configuration and grants milestones that are reached by now,
-     * e.g. because a milestone amount was lowered.
+     * Loads the paths from the current configuration, restores what granted rewards unlocked (e.g. recipes)
+     * and grants milestones that are reached by now, e.g. because a milestone amount was lowered.
      */
     public void reload() {
-        goals = plugin.goalsConfiguration().main().goals().entrySet().stream()
-                .flatMap(entry -> LoadedGoal.load(entry.getKey(), entry.getValue()).stream())
+        var usedGoalIds = new HashSet<String>();
+        paths = plugin.goalsConfiguration().main().paths().entrySet().stream()
+                .flatMap(entry -> LoadedPath.load(entry.getKey(), entry.getValue(), usedGoalIds)
+                        .map(path -> {
+                            path.steps().forEach(step -> usedGoalIds.add(step.id()));
+                            return path;
+                        })
+                        .stream())
                 .toList();
+        goals = paths.stream().flatMap(path -> path.steps().stream()).toList();
+
+        goals.forEach(goal -> {
+            var stage = stage(goal);
+            goal.milestones().stream().limit(stage).flatMap(milestone -> milestone.rewards().stream())
+                    .forEach(reward -> reward.restore(plugin));
+        });
         goals.forEach(this::reachMilestones);
     }
 
     /**
-     * Resets the progress of all goals and restores the default of every game setting a goal rewards,
-     * so that everything unlocked by goals is locked again.
+     * Resets all progress, of goals that are no longer configured included, and takes back everything the rewards unlocked.
      */
     public void resetAll() {
         bossBar.hideAll();
-        goals.forEach(goal -> progressService.reset(goal.progressKey()));
-        resetRewardedSettings(goals);
+        progressService.resetAll();
+        goals.stream()
+                .flatMap(goal -> goal.milestones().stream())
+                .flatMap(milestone -> milestone.rewards().stream())
+                .forEach(reward -> reward.revoke(plugin));
     }
 
     /**
-     * Resets the progress of a single goal and restores the defaults of the game settings it rewards.
+     * Resets the progress of a goal and all steps after it in its path, since those would not be unlocked anymore.
+     * Everything the rewards of these steps unlocked is taken back.
      */
     public void reset(LoadedGoal goal) {
+        path(goal).steps().stream()
+                .skip(goal.index())
+                .forEach(this::resetSingle);
+    }
+
+    private void resetSingle(LoadedGoal goal) {
         progressService.reset(goal.progressKey());
-        resetRewardedSettings(List.of(goal));
+        goal.milestones().stream()
+                .flatMap(milestone -> milestone.rewards().stream())
+                .forEach(reward -> reward.revoke(plugin));
     }
 
     /**
      * Adds progress that does not belong to a player, e.g. as an admin correction.
+     *
+     * @return false if the goal is locked
      */
-    public void addProgress(LoadedGoal goal, long amount) {
-        setProgress(goal, progress(goal) + amount);
+    public boolean addProgress(LoadedGoal goal, long amount) {
+        return setProgress(goal, progress(goal) + amount);
     }
 
     /**
      * Sets the progress. Milestones reached by now are granted, lowering the progress does not take back reached milestones.
+     *
+     * @return false if the goal is locked
      */
-    public void setProgress(LoadedGoal goal, long progress) {
+    public boolean setProgress(LoadedGoal goal, long progress) {
+        if (!isUnlocked(goal)) {
+            return false;
+        }
         progressService.setValue(goal.progressKey(), Math.max(0, progress));
         reachMilestones(goal);
+        return true;
     }
 
+    /**
+     * Completes the goal and all steps before it in its path.
+     */
     public void complete(LoadedGoal goal) {
-        setProgress(goal, Math.max(progress(goal), goal.finalAmount()));
-    }
-
-    private void resetRewardedSettings(List<LoadedGoal> goals) {
-        goals.stream()
-                .flatMap(goal -> goal.milestones().stream())
-                .flatMap(milestone -> milestone.rewards().stream())
-                .filter(GameSettingReward.class::isInstance)
-                .map(reward -> ((GameSettingReward) reward).setting())
-                .distinct()
-                .forEach(setting -> plugin.gameSettingRegistry().get(setting).ifPresent(GameSetting::resetToDefault));
-        plugin.configuration().save();
+        path(goal).steps().stream()
+                .limit(goal.index() + 1)
+                .forEach(step -> setProgress(step, Math.max(progress(step), step.finalAmount())));
     }
 
     public long contribution(LoadedGoal goal, UUID playerId) {
@@ -124,12 +153,57 @@ public class GoalService implements Service<PaperAstraPlugin> {
         return progressService.topContributions(goal.progressKey(), limit);
     }
 
+    public List<LoadedPath> paths() {
+        return paths;
+    }
+
+    public Optional<LoadedPath> path(String id) {
+        return paths.stream().filter(path -> path.id().equals(id)).findFirst();
+    }
+
+    public LoadedPath path(LoadedGoal goal) {
+        return path(goal.pathId()).orElseThrow();
+    }
+
+    /**
+     * @return the goals of all paths
+     */
     public List<LoadedGoal> goals() {
         return goals;
     }
 
     public Optional<LoadedGoal> goal(String id) {
         return goals.stream().filter(goal -> goal.id().equals(id)).findFirst();
+    }
+
+    public Optional<LoadedGoal> previous(LoadedGoal goal) {
+        return goal.index() == 0 ? Optional.empty() : Optional.of(path(goal).steps().get(goal.index() - 1));
+    }
+
+    public Optional<LoadedGoal> next(LoadedGoal goal) {
+        var steps = path(goal).steps();
+        return goal.index() + 1 >= steps.size() ? Optional.empty() : Optional.of(steps.get(goal.index() + 1));
+    }
+
+    /**
+     * @return whether the goal counts, which is when it is the first step or the step before it is completed
+     */
+    public boolean isUnlocked(LoadedGoal goal) {
+        return previous(goal).map(this::isCompleted).orElse(true);
+    }
+
+    /**
+     * @return the step currently worked on, or the last step if the path is completed
+     */
+    public LoadedGoal currentStep(LoadedPath path) {
+        return path.steps().stream()
+                .filter(step -> !isCompleted(step))
+                .findFirst()
+                .orElse(path.lastStep());
+    }
+
+    public boolean isCompleted(LoadedPath path) {
+        return isCompleted(path.lastStep());
     }
 
     public long progress(LoadedGoal goal) {
@@ -145,14 +219,18 @@ public class GoalService implements Service<PaperAstraPlugin> {
     }
 
     /**
-     * @return whether any goal counts this action, completed goals included
+     * @return whether any goal counts this action, locked and completed goals included
      */
     public boolean tracks(TriggerType type, Keyed target) {
         return goals.stream().anyMatch(goal -> goal.matcher().matches(type, target));
     }
 
     public void contribute(Player player, TriggerType type, Keyed target) {
-        matchingOpenGoals(type, target).forEach(goal -> {
+        // Collected first, so that a step unlocked by this action does not count it as well
+        var matching = goals.stream()
+                .filter(goal -> goal.matcher().matches(type, target) && isUnlocked(goal) && !isCompleted(goal))
+                .toList();
+        matching.forEach(goal -> {
             var key = goal.progressKey();
             var milestoneAmount = goal.milestoneAt(stage(goal)).amount();
             var before = progress(goal);
@@ -170,13 +248,13 @@ public class GoalService implements Service<PaperAstraPlugin> {
         });
     }
 
-    private Stream<LoadedGoal> matchingOpenGoals(TriggerType type, Keyed target) {
-        return goals.stream().filter(goal -> goal.matcher().matches(type, target) && !isCompleted(goal));
-    }
-
     private void reachMilestones(LoadedGoal goal) {
+        if (!isUnlocked(goal)) {
+            return;
+        }
         var stage = stage(goal);
         var progress = progress(goal);
+        var wasCompleted = goal.isCompleted(stage);
         while (!goal.isCompleted(stage) && progress >= goal.milestoneAt(stage).amount()) {
             var milestone = goal.milestoneAt(stage);
             stage++;
@@ -186,8 +264,38 @@ public class GoalService implements Service<PaperAstraPlugin> {
             // Broadcasts and rewards reach everyone at once, so they use the default language
             var placeholders = placeholders(goal, defaultLanguage(), progress, milestone.amount());
             plugin.messenger().broadcastMessage(NodePath.path("event", "goal", "milestone"), placeholders);
-            milestone.rewards().forEach(reward -> reward.grant(plugin, placeholders));
+            milestone.rewards().forEach(reward -> grant(goal, reward, placeholders));
         }
+        if (!wasCompleted && goal.isCompleted(stage)) {
+            onCompleted(goal);
+        }
+    }
+
+    private void grant(LoadedGoal goal, Reward reward, TagResolver placeholders) {
+        try {
+            reward.grant(plugin, placeholders);
+        } catch (RuntimeException e) {
+            YasmpPlugin.LOGGER.log(Level.SEVERE, "Failed to grant a reward of goal '" + goal.id() + "'", e);
+        }
+    }
+
+    private void onCompleted(LoadedGoal goal) {
+        var path = path(goal);
+        var pathName = Placeholder.component("path", displayName(path, defaultLanguage()));
+        var next = next(goal);
+        if (next.isEmpty()) {
+            plugin.messenger().broadcastMessage(NodePath.path("event", "goal", "path-completed"), pathName);
+            return;
+        }
+        var nextGoal = next.get();
+        plugin.messenger().broadcastMessage(NodePath.path("event", "goal", "unlocked"),
+                placeholders(nextGoal, defaultLanguage(), progress(nextGoal), nextGoal.milestoneAt(stage(nextGoal)).amount()),
+                pathName,
+                Placeholder.unparsed("step", String.valueOf(nextGoal.index() + 1)),
+                Placeholder.unparsed("steps", String.valueOf(path.steps().size()))
+        );
+        // Usually nothing is reached yet, unless the next step had progress before it was locked again
+        reachMilestones(nextGoal);
     }
 
     private void showBossBar(Player player, LoadedGoal goal) {
@@ -207,6 +315,13 @@ public class GoalService implements Service<PaperAstraPlugin> {
      */
     public Component displayName(LoadedGoal goal, Language language) {
         return plugin.messenger().component(language, LanguagePaths.parse(goal.goal().displayName()));
+    }
+
+    /**
+     * @return the path's name from the language file
+     */
+    public Component displayName(LoadedPath path, Language language) {
+        return plugin.messenger().component(language, LanguagePaths.parse(path.path().displayName()));
     }
 
     public Language defaultLanguage() {

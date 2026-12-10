@@ -13,13 +13,13 @@ import org.spongepowered.configurate.NodePath;
 
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 
 import static org.incendo.cloud.parser.standard.LongParser.longParser;
 import static org.incendo.cloud.parser.standard.StringParser.stringParser;
 
 /**
- * Admin corrections of the global goal progress.
+ * Admin corrections of the global goal progress. Goals are addressed by their id, which is unique across all paths.
  */
 public class GoalCommand extends PaperCommand<YasmpPlugin> {
     private final GoalService goalService;
@@ -36,7 +36,7 @@ public class GoalCommand extends PaperCommand<YasmpPlugin> {
                 .required("goal", stringParser(), (_, _) -> goalSuggestions())
                 .required("amount", longParser(1))
                 .permission("yasmpp.command.goal.add")
-                .handler(context -> handleChange(context, "add", (goal, amount) -> goalService.addProgress(goal, amount)))
+                .handler(context -> handleChange(context, "add", goalService::addProgress))
         );
 
         commandManager.command(commandManager.commandBuilder("goal")
@@ -51,21 +51,28 @@ public class GoalCommand extends PaperCommand<YasmpPlugin> {
                 .literal("complete")
                 .required("goal", stringParser(), (_, _) -> goalSuggestions())
                 .permission("yasmpp.command.goal.complete")
-                .handler(context -> handleChange(context, "complete", (goal, _) -> goalService.complete(goal)))
+                .handler(context -> handleChange(context, "complete", (goal, _) -> {
+                    goalService.complete(goal);
+                    return true;
+                }))
         );
 
         commandManager.command(commandManager.commandBuilder("goal")
                 .literal("reset")
                 .required("goal", stringParser(), (_, _) -> goalSuggestions())
                 .permission("yasmpp.command.goal.reset")
-                .handler(context -> handleChange(context, "reset", (goal, _) -> goalService.reset(goal)))
+                .handler(context -> handleChange(context, "reset", (goal, _) -> {
+                    goalService.reset(goal);
+                    return true;
+                }))
         );
     }
 
     /**
      * @param action the message key of the action, also used for the success message
+     * @param change returns false if the goal is locked
      */
-    private void handleChange(CommandContext<CommandSender> context, String action, BiConsumer<LoadedGoal, Long> change) {
+    private void handleChange(CommandContext<CommandSender> context, String action, BiPredicate<LoadedGoal, Long> change) {
         var sender = context.sender();
         String goalId = context.get("goal");
         Optional<Long> amount = context.optional("amount");
@@ -77,7 +84,11 @@ public class GoalCommand extends PaperCommand<YasmpPlugin> {
                         Placeholder.unparsed("goal-id", goalId));
                 return;
             }
-            change.accept(goal.get(), amount.orElse(0L));
+            var placeholders = goalService.placeholders(goal.get(), plugin.language(sender), goalService.progress(goal.get()), goal.get().finalAmount());
+            if (!change.test(goal.get(), amount.orElse(0L))) {
+                plugin.messenger().sendMessage(sender, NodePath.path("command", "goal", "locked"), placeholders);
+                return;
+            }
             plugin.messenger().sendMessage(sender, NodePath.path("command", "goal", action),
                     goalService.placeholders(goal.get(), plugin.language(sender), goalService.progress(goal.get()), goal.get().finalAmount())
             );

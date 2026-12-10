@@ -2,6 +2,7 @@ package dev.thezexquex.yasmpp.modules.goals;
 
 import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.modules.progression.trigger.Trigger.TargetMatcher;
+import org.bukkit.Material;
 
 import java.util.Comparator;
 import java.util.List;
@@ -10,22 +11,39 @@ import java.util.Optional;
 /**
  * A configured goal prepared for use: targets are resolved and milestones are in ascending order.
  * The index of a milestone is the stage of the goal's progress once it is reached.
+ *
+ * @param pathId the id of the path the goal belongs to
+ * @param index  the position of the goal in its path, the first step is unlocked from the start
  */
-public record LoadedGoal(String id, GlobalGoal goal, TargetMatcher matcher, List<Milestone> milestones) {
+public record LoadedGoal(String id, String pathId, int index, GlobalGoal goal, Material icon, TargetMatcher matcher, List<Milestone> milestones) {
     private static final String KEY_PREFIX = "goal:";
 
     /**
      * @return empty if the goal can not be used, the reason is logged
      */
-    public static Optional<LoadedGoal> load(String id, GlobalGoal goal) {
-        if (goal.trigger() == null || goal.milestones() == null || goal.milestones().isEmpty()) {
-            YasmpPlugin.LOGGER.warning("Goal '" + id + "' needs a trigger and at least one milestone, ignoring it");
+    public static Optional<LoadedGoal> load(String pathId, int index, GlobalGoal goal, Material pathIcon) {
+        if (goal == null || goal.id() == null || goal.id().isBlank()) {
+            YasmpPlugin.LOGGER.warning("Step " + (index + 1) + " of path '" + pathId + "' needs an id");
             return Optional.empty();
         }
+        if (goal.trigger() == null || goal.milestones() == null || goal.milestones().isEmpty()) {
+            YasmpPlugin.LOGGER.warning("Goal '" + goal.id() + "' needs a trigger and at least one milestone");
+            return Optional.empty();
+        }
+        goal.milestones().stream()
+                .flatMap(milestone -> milestone.rewards().stream())
+                .forEach(reward -> {
+                    try {
+                        reward.validate();
+                    } catch (IllegalArgumentException e) {
+                        YasmpPlugin.LOGGER.warning("Invalid reward of goal '" + goal.id() + "': " + e.getMessage());
+                    }
+                });
         var milestones = goal.milestones().stream()
                 .sorted(Comparator.comparingLong(Milestone::amount))
                 .toList();
-        return Optional.of(new LoadedGoal(id, goal, goal.trigger().matcher(), milestones));
+        var icon = goal.icon() == null ? null : Material.matchMaterial(goal.icon());
+        return Optional.of(new LoadedGoal(goal.id(), pathId, index, goal, icon == null ? pathIcon : icon, goal.trigger().matcher(), milestones));
     }
 
     public String progressKey() {

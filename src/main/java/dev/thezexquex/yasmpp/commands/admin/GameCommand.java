@@ -7,6 +7,7 @@ import dev.thezexquex.yasmpp.commands.util.CountDownMessenger;
 import dev.thezexquex.yasmpp.configuration.settings.CountDownEntry;
 import dev.thezexquex.yasmpp.data.adapter.LocationAdapter;
 import dev.thezexquex.yasmpp.modules.goals.GoalService;
+import dev.thezexquex.yasmpp.modules.mail.MailService;
 import dev.thezexquex.yasmpp.util.PlayerProgressUtil;
 import net.kyori.adventure.title.Title;
 import org.bukkit.command.CommandSender;
@@ -115,6 +116,7 @@ public class GameCommand extends PaperCommand<YasmpPlugin> {
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (isHardReset) {
                 plugin.serviceRegistry().getRegistered(GoalService.class).ifPresent(GoalService::resetAll);
+                plugin.serviceRegistry().getRegistered(MailService.class).ifPresent(MailService::clear);
                 plugin.getServer().getOnlinePlayers().forEach(player -> {
                     PlayerProgressUtil.revokeAllAdvancements(player);
                     PlayerProgressUtil.revokeAllRecipes(player);

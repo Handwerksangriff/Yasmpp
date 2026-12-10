@@ -26,6 +26,7 @@ import dev.thezexquex.yasmpp.configuration.migrations.V3PortalStateIndicesMigrat
 import dev.thezexquex.yasmpp.data.database.dao.HomeDao;
 import dev.thezexquex.yasmpp.data.database.dao.HomeSlotDao;
 import dev.thezexquex.yasmpp.data.database.dao.LocationDao;
+import dev.thezexquex.yasmpp.data.database.dao.MailDao;
 import dev.thezexquex.yasmpp.data.database.dao.ProgressDao;
 import dev.thezexquex.yasmpp.data.service.HomeService;
 import dev.thezexquex.yasmpp.data.service.LocationService;
@@ -39,6 +40,7 @@ import dev.thezexquex.yasmpp.modules.chat.ChatListener;
 import dev.thezexquex.yasmpp.modules.goals.GoalListener;
 import dev.thezexquex.yasmpp.modules.goals.GoalPlaceholders;
 import dev.thezexquex.yasmpp.modules.goals.GoalService;
+import dev.thezexquex.yasmpp.modules.goals.PathPlaceholders;
 import dev.thezexquex.yasmpp.modules.goals.PlacedBlockTracker;
 import dev.thezexquex.yasmpp.modules.joinleavemessage.PlayerJoinListener;
 import dev.thezexquex.yasmpp.modules.joinleavemessage.PlayerQuitListener;
@@ -49,6 +51,8 @@ import dev.thezexquex.yasmpp.modules.lockportal.nether.NetherUnlockHandler;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PlayerInteractListener;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PortalEntityCleanupListener;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PortalScanListener;
+import dev.thezexquex.yasmpp.modules.mail.MailListener;
+import dev.thezexquex.yasmpp.modules.mail.MailService;
 import dev.thezexquex.yasmpp.modules.mobileworkstations.WorkstationInteractListener;
 import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
 import dev.thezexquex.yasmpp.modules.respawn.RespawnListener;
@@ -95,6 +99,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         hookRegistry.register(new PlanHook(this));
 
         registerGameSettings();
+        initMail();
         initGoals();
 
         applyCommands();
@@ -240,8 +245,14 @@ public class YasmpPlugin extends PaperAstraPlugin {
         new SysInfoCommand(this).apply(commandManager);
     }
 
+    private void initMail() {
+        var mailService = serviceRegistry.getRegistered(MailService.class).orElseThrow();
+        getServer().getPluginManager().registerEvents(new MailListener(this, mailService), this);
+        new PostCommand(this, mailService).apply(commandManager);
+    }
+
     /**
-     * Needs the game settings, since reaching a milestone on startup may already grant rewards.
+     * Needs the game settings and the mail, since reaching a milestone on startup may already grant rewards.
      */
     private void initGoals() {
         var progressService = serviceRegistry.getRegistered(ProgressService.class).orElseThrow();
@@ -254,6 +265,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         pluginManager.registerEvents(new GoalListener(goalService, placedBlockTracker), this);
 
         placeholderRegistry.register(GoalPlaceholders.PREFIX, new GoalPlaceholders(goalService));
+        placeholderRegistry.register(PathPlaceholders.PREFIX, new PathPlaceholders(goalService));
         new GoalsCommand(this, goalService).apply(commandManager);
         new GoalCommand(this, goalService).apply(commandManager);
     }
@@ -275,6 +287,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         homeService = new HomeService(homeDao, homeSlotDao, smpPlayerService);
 
         serviceRegistry.register(new ProgressService(this, new ProgressDao(queryConfig)));
+        serviceRegistry.register(new MailService(new MailDao(queryConfig)));
     }
 
     public HookRegistry<PaperAstraPlugin, PaperPluginHook> hookRegistry() {

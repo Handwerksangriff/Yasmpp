@@ -26,4 +26,15 @@ public record GameSettingReward(String setting, String value) implements Reward 
         }
         plugin.configuration().save();
     }
+
+    /**
+     * Restores the default value of the setting.
+     */
+    @Override
+    public void revoke(YasmpPlugin plugin) {
+        plugin.gameSettingRegistry().get(setting).ifPresent(gameSetting -> {
+            gameSetting.resetToDefault();
+            plugin.configuration().save();
+        });
+    }
 }
