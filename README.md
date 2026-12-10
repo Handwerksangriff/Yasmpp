@@ -116,8 +116,8 @@ paths:
       displayName: "gui.goals.name.hostile-mobs"
       icon: "SKELETON_SKULL"          # optional, the path's icon if not set
       trigger:
-        type: "ENTITY_KILL"           # BLOCK_BREAK or ENTITY_KILL
-        targets:                      # block / entity keys or tags prefixed with #
+        type: "ENTITY_KILL"           # BLOCK_BREAK, ENTITY_KILL, CRAFT_ITEM or SMELT_ITEM
+        targets:                      # block / item / entity keys or tags prefixed with #, e.g. "#minecraft:logs"
         - "minecraft:zombie"
         - "minecraft:skeleton"
         - "minecraft:spider"
@@ -162,6 +162,11 @@ paths:
           command: "say Leather unlocked"
 ```
 
+- Trigger types:
+  - `BLOCK_BREAK`: breaking a block, targets are blocks, block tags or item tags.
+  - `ENTITY_KILL`: killing an entity, targets are entity types or entity type tags.
+  - `CRAFT_ITEM`: crafting in the inventory or on a crafting table, counted per resulting item (shift-clicks included), targets are items or item tags.
+  - `SMELT_ITEM`: taking items out of a furnace, smoker or blast furnace, counted per item, targets are items or item tags. Items taken out by hoppers do not count.
 - Only players in survival or adventure mode contribute. Blocks placed by players or formed by stone generators do not count.
 - Progress is saved every 30 seconds and on shutdown.
 - Players see a short bossbar while contributing, progress is broadcast at 25, 50 and 75 % of the next milestone. Unlocking a step and completing a path are broadcast as well.

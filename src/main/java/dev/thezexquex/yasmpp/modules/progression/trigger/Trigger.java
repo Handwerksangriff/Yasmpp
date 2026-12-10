@@ -7,14 +7,16 @@ import org.bukkit.NamespacedKey;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
  * Describes which actions count towards a progress, e.g. breaking stone or killing zombies.
  *
  * @param type    the action
- * @param targets keys of the matching blocks or entities ({@code stone}, {@code minecraft:zombie})
- *                or tags prefixed with {@code #} ({@code #minecraft:base_stone_overworld})
+ * @param targets keys of the matching blocks, items or entities ({@code stone}, {@code minecraft:zombie})
+ *                or tags prefixed with {@code #} ({@code #minecraft:base_stone_overworld}, {@code #minecraft:logs}).
+ *                Blocks may also be given by item tags.
  */
 public record Trigger(TriggerType type, List<String> targets) {
 
@@ -32,7 +34,11 @@ public record Trigger(TriggerType type, List<String> targets) {
                 continue;
             }
             if (isTag) {
-                var tag = Bukkit.getTag(type.tagRegistry(), key, type.targetClass());
+                var tag = type.tagRegistries().stream()
+                        .map(registry -> Bukkit.getTag(registry, key, type.targetClass()))
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElse(null);
                 if (tag == null) {
                     YasmpPlugin.LOGGER.warning("Unknown " + type + " tag '" + target + "'");
                     continue;

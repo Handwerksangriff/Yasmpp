@@ -226,6 +226,16 @@ public class GoalService implements Service<PaperAstraPlugin> {
     }
 
     public void contribute(Player player, TriggerType type, Keyed target) {
+        contribute(player, type, target, 1);
+    }
+
+    /**
+     * @param amount how often the action happened, e.g. the number of crafted items
+     */
+    public void contribute(Player player, TriggerType type, Keyed target, long amount) {
+        if (amount <= 0) {
+            return;
+        }
         // Collected first, so that a step unlocked by this action does not count it as well
         var matching = goals.stream()
                 .filter(goal -> goal.matcher().matches(type, target) && isUnlocked(goal) && !isCompleted(goal))
@@ -234,7 +244,7 @@ public class GoalService implements Service<PaperAstraPlugin> {
             var key = goal.progressKey();
             var milestoneAmount = goal.milestoneAt(stage(goal)).amount();
             var before = progress(goal);
-            var after = progressService.add(key, player.getUniqueId(), 1);
+            var after = progressService.add(key, player.getUniqueId(), amount);
 
             PercentThresholds.highestCrossed(before, after, milestoneAmount, ANNOUNCED_PERCENTS).ifPresent(percent ->
                     plugin.messenger().broadcastMessage(

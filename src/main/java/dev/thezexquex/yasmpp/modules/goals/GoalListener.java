@@ -2,11 +2,13 @@ package dev.thezexquex.yasmpp.modules.goals;
 
 import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
 import org.bukkit.GameMode;
+import org.bukkit.Statistic;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerStatisticIncrementEvent;
 
 public class GoalListener implements Listener {
     private final GoalService goalService;
@@ -38,5 +40,28 @@ public class GoalListener implements Listener {
             return;
         }
         goalService.contribute(killer, TriggerType.ENTITY_KILL, event.getEntityType());
+    }
+
+    /**
+     * The crafted statistic counts every item a player takes out of a crafting grid or a furnace, shift-clicks included,
+     * so it is split by the inventory the player has open.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onStatisticIncrement(PlayerStatisticIncrementEvent event) {
+        if (event.getStatistic() != Statistic.CRAFT_ITEM || event.getMaterial() == null) {
+            return;
+        }
+        var player = event.getPlayer();
+        if (player.getGameMode() == GameMode.CREATIVE) {
+            return;
+        }
+        var type = switch (player.getOpenInventory().getTopInventory().getType()) {
+            case CRAFTING, WORKBENCH -> TriggerType.CRAFT_ITEM;
+            case FURNACE, SMOKER, BLAST_FURNACE -> TriggerType.SMELT_ITEM;
+            default -> null;
+        };
+        if (type != null) {
+            goalService.contribute(player, type, event.getMaterial(), event.getNewValue() - event.getPreviousValue());
+        }
     }
 }
