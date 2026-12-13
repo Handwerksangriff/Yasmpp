@@ -3,12 +3,11 @@ package dev.thezexquex.yasmpp.data.database.dao;
 import de.chojo.sadu.queries.api.call.Call;
 import de.chojo.sadu.queries.api.configuration.QueryConfiguration;
 import de.unknowncity.astralib.common.database.QueryConfigHolder;
-import dev.thezexquex.yasmpp.data.entity.WorldPosition;
+import dev.thezexquex.yasmpp.data.entity.NamedPosition;
 import org.intellij.lang.annotations.Language;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 
 public class LocationDao extends QueryConfigHolder {
 
@@ -16,7 +15,7 @@ public class LocationDao extends QueryConfigHolder {
         super(queryConfiguration);
     }
 
-    public Optional<WorldPosition> getLocation(String id) {
+    public Optional<NamedPosition> getLocation(String id) {
 
         @Language("sql")
         var query = """
@@ -26,11 +25,11 @@ public class LocationDao extends QueryConfigHolder {
         return config
                 .query(query)
                 .single(Call.call().bind("id", id))
-                .mapAs(WorldPosition.class)
+                .mapAs(NamedPosition.class)
                 .first();
     }
 
-    public List<WorldPosition> getLocations() {
+    public List<NamedPosition> getLocations() {
 
         @Language("sql")
         var query = """
@@ -40,19 +39,19 @@ public class LocationDao extends QueryConfigHolder {
         return config
                 .query(query)
                 .single()
-                .mapAs(WorldPosition.class)
+                .mapAs(NamedPosition.class)
                 .all();
     }
 
-    public boolean saveLocation(WorldPosition worldPosition) {
+    public boolean saveLocation(NamedPosition namedPosition) {
 
         @Language("sql")
         var query = """
                 INSERT OR REPLACE INTO location(id, world, x, y, z, yaw, pitch) VALUES(:id, :world, :x, :y, :z, :yaw, :pitch)
                 """;
 
-        var location = worldPosition.locationContainer();
-        var id = worldPosition.name();
+        var location = namedPosition.worldLocation();
+        var id = namedPosition.name();
 
         return config
                 .query(query)

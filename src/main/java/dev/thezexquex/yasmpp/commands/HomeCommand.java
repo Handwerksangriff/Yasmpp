@@ -260,7 +260,7 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
         var player = smpPlayer.toBukkitPlayer();
         smpPlayer.currentlyInTeleport(false);
         plugin.getServer().getScheduler().runTask(plugin, () -> player.teleport(
-                LocationAdapter.adapt(home.locationContainer(), player.getServer())
+                LocationAdapter.adapt(home.worldLocation(), player.getServer())
         ));
 
         player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);

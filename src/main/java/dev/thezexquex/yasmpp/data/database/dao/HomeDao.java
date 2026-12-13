@@ -10,7 +10,6 @@ import org.intellij.lang.annotations.Language;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 public class HomeDao extends QueryConfigHolder {
 
@@ -51,7 +50,7 @@ public class HomeDao extends QueryConfigHolder {
                 INSERT OR REPLACE INTO home(player_id, id, world, x, y, z, yaw, pitch) VALUES(:player_id, :id, :world, :x, :y, :z, :yaw, :pitch)
                 """;
 
-        var location = home.locationContainer();
+        var location = home.worldLocation();
         var id = home.name();
         var playerId = home.owner();
 
@@ -72,7 +71,7 @@ public class HomeDao extends QueryConfigHolder {
 
     public boolean updateHome(Home home) {
 
-        var location = home.locationContainer();
+        var location = home.worldLocation();
         var id = home.name();
         var playerId = home.owner();
 

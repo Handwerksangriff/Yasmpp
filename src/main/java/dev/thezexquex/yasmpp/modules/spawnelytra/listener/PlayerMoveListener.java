@@ -33,7 +33,7 @@ public class PlayerMoveListener implements Listener {
 
         spawnLocation.ifPresent(worldPosition -> {
             var radius = plugin.configuration().main().general().spawnElytra().radius();
-            var region = new SphericalRegion(LocationAdapter.adapt(worldPosition.locationContainer(), player.getServer()), radius);
+            var region = new SphericalRegion(LocationAdapter.adapt(worldPosition.worldLocation(), player.getServer()), radius);
 
             if (!region.isInRegion(player)) {
                 if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {

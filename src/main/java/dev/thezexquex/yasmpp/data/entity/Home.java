@@ -12,7 +12,7 @@ import java.util.UUID;
 public record Home(
         UUID owner,
         String name,
-        LocationContainer locationContainer
+        WorldLocation worldLocation
 ) implements PlaceHolderProvider {
 
     @MappingProvider({"player_id", "id", "world", "x", "y", "z", "yaw", "pitch"})
@@ -20,7 +20,7 @@ public record Home(
         return row -> new Home(
                 row.get("player_id", StandardReader.UUID_FROM_STRING),
                 row.getString("id"),
-                new LocationContainer(
+                new WorldLocation(
                         row.getString("world"),
                         row.getDouble("x"),
                         row.getDouble("y"),
@@ -36,12 +36,12 @@ public record Home(
         return new TagResolver[]{
                 Placeholder.parsed("home-name", name),
                 Placeholder.parsed("owner-uuid", String.valueOf(owner)),
-                Placeholder.parsed("world", locationContainer().world()),
-                Placeholder.parsed("x", String.format("%.2f", locationContainer.x())),
-                Placeholder.parsed("y", String.format("%.2f", locationContainer.y())),
-                Placeholder.parsed("z", String.format("%.2f", locationContainer.z())),
-                Placeholder.parsed("yaw", String.format("%.3f", locationContainer.yaw())),
-                Placeholder.parsed("pitch", String.format("%.3f", locationContainer.pitch()))
+                Placeholder.parsed("world", worldLocation().world()),
+                Placeholder.parsed("x", String.format("%.2f", worldLocation.x())),
+                Placeholder.parsed("y", String.format("%.2f", worldLocation.y())),
+                Placeholder.parsed("z", String.format("%.2f", worldLocation.z())),
+                Placeholder.parsed("yaw", String.format("%.3f", worldLocation.yaw())),
+                Placeholder.parsed("pitch", String.format("%.3f", worldLocation.pitch()))
         };
     }
 }

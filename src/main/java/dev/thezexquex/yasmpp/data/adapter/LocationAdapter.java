@@ -1,13 +1,13 @@
 package dev.thezexquex.yasmpp.data.adapter;
 
-import dev.thezexquex.yasmpp.data.entity.LocationContainer;
+import dev.thezexquex.yasmpp.data.entity.WorldLocation;
 import org.bukkit.Location;
 import org.bukkit.Server;
 
 public class LocationAdapter  {
 
-    public static LocationContainer asData(Location location) {
-        return new LocationContainer(
+    public static WorldLocation asData(Location location) {
+        return new WorldLocation(
                 location.getWorld().getName(),
                 location.getX(),
                 location.getY(),
@@ -17,7 +17,7 @@ public class LocationAdapter  {
         );
     }
 
-    public static Location adapt(LocationContainer data, Server server) {
+    public static Location adapt(WorldLocation data, Server server) {
         var world = data.world();
         var x = data.x();
         var y = data.y();

@@ -89,7 +89,7 @@ public class GameCommand extends PaperCommand<YasmpPlugin> {
                 return;
             }
 
-            var loc = LocationAdapter.adapt(spawnLocation.get().locationContainer(), plugin.getServer());
+            var loc = LocationAdapter.adapt(spawnLocation.get().worldLocation(), plugin.getServer());
 
             var worldBorder = loc.getWorld().getWorldBorder();
 
@@ -126,7 +126,7 @@ public class GameCommand extends PaperCommand<YasmpPlugin> {
             }
 
             if (location.isPresent()) {
-                var loc = LocationAdapter.adapt(location.get().locationContainer(), plugin.getServer());
+                var loc = LocationAdapter.adapt(location.get().worldLocation(), plugin.getServer());
                 plugin.getServer().getOnlinePlayers().forEach(player -> {
                     player.teleportAsync(loc);
                 });

@@ -7,8 +7,8 @@ import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.commands.util.CountDownMessenger;
 import dev.thezexquex.yasmpp.configuration.settings.CountDownEntry;
 import dev.thezexquex.yasmpp.data.adapter.LocationAdapter;
+import dev.thezexquex.yasmpp.data.entity.NamedPosition;
 import dev.thezexquex.yasmpp.data.entity.SmpPlayer;
-import dev.thezexquex.yasmpp.data.entity.WorldPosition;
 import dev.thezexquex.yasmpp.util.timer.aborttrigger.MovementAbortTrigger;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -53,8 +53,8 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
                 var locationService = plugin.locationService();
 
                 var locationOpt = locationService.getLocation("spawn");
-                locationOpt.ifPresentOrElse(worldPosition -> {
-                    plugin.getServer().getScheduler().runTask(plugin, () -> startSpawnTeleport(smpPlayer, worldPosition));
+                locationOpt.ifPresentOrElse(namedPosition -> {
+                    plugin.getServer().getScheduler().runTask(plugin, () -> startSpawnTeleport(smpPlayer, namedPosition));
                 }, () -> {
                     plugin.messenger().sendMessage(
                             player,
@@ -67,7 +67,7 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
         });
     }
 
-    private void startSpawnTeleport(SmpPlayer player, WorldPosition worldPosition) {
+    private void startSpawnTeleport(SmpPlayer player, NamedPosition namedPosition) {
         var countDownInSec = plugin.configuration().main().teleport().teleportCoolDownInSeconds();
         var countDownSettings = plugin.countdownConfiguration().main().countdown().teleport();
 
@@ -83,7 +83,7 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
                     plugin.messenger().sendMessage(player.toBukkitPlayer(), NodePath.path("event", "teleport", "cancel"));
                 }))
                 .withRunOnStep(duration -> handleCountDownStep(duration, countDownSettings, player.toBukkitPlayer()))
-                .withRunOnFinish(() -> handleCountDownFinish(worldPosition, player))
+                .withRunOnFinish(() -> handleCountDownFinish(namedPosition, player))
                 .build();
 
         countDown.start(countDownInSec);
@@ -109,12 +109,12 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
         );
     }
 
-    private void handleCountDownFinish(WorldPosition spawn, SmpPlayer smpPlayer) {
+    private void handleCountDownFinish(NamedPosition spawn, SmpPlayer smpPlayer) {
         var player = smpPlayer.toBukkitPlayer();
         smpPlayer.currentlyInTeleport(false);
 
         plugin.getServer().getScheduler().runTask(plugin, () -> player.teleport(
-                LocationAdapter.adapt(spawn.locationContainer(), player.getServer())
+                LocationAdapter.adapt(spawn.worldLocation(), player.getServer())
         ));
 
         player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);

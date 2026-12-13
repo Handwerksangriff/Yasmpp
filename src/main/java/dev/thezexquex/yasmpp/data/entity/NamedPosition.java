@@ -3,15 +3,15 @@ package dev.thezexquex.yasmpp.data.entity;
 import de.chojo.sadu.mapper.annotation.MappingProvider;
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
 
-public record WorldPosition(
+public record NamedPosition(
         String name,
-        LocationContainer locationContainer
+        WorldLocation worldLocation
 ) {
     @MappingProvider({"id", "world", "x", "y", "z", "yaw", "pitch"})
-    public static RowMapping<WorldPosition> map() {
-        return row -> new WorldPosition(
+    public static RowMapping<NamedPosition> map() {
+        return row -> new NamedPosition(
                 row.getString("id"),
-                new LocationContainer(
+                new WorldLocation(
                         row.getString("world"),
                         row.getDouble("x"),
                         row.getDouble("y"),

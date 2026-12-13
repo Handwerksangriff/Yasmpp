@@ -3,7 +3,6 @@ package dev.thezexquex.yasmpp.modules.joinleavemessage;
 import de.unknowncity.astralib.common.message.lang.Language;
 import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.data.adapter.LocationAdapter;
-import io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -67,7 +66,7 @@ public class PlayerJoinListener implements Listener {
         var spawnLocation = locationService.getLocation("spawn");
 
         spawnLocation.ifPresentOrElse(worldPosition -> {
-            player.teleport(LocationAdapter.adapt(worldPosition.locationContainer(), player.getServer()));
+            player.teleport(LocationAdapter.adapt(worldPosition.worldLocation(), player.getServer()));
         }, () -> plugin.messenger().sendMessage(player, NodePath.path("command", "spawn", "no-spawn")));
     }
 

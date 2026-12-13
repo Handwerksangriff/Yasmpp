@@ -1,6 +1,6 @@
 package dev.thezexquex.yasmpp.data.entity;
 
-public record LocationContainer(
+public record WorldLocation(
      String world,
      double x,
      double y,
