@@ -23,8 +23,8 @@ import java.util.List;
 
 /**
  * Overview of all goal paths, one item per path with a short summary of its steps.
- * Clicking a path opens its steps in a row: completed and current steps with their progress, milestones and top contributors,
- * locked steps with what they need and unlock.
+ * Clicking a path opens its steps in a row, each with what players have to do: completed and current steps with their progress,
+ * milestones and top contributors, locked steps with what they need and unlock.
  */
 public class GoalsGui {
     private static final int TOP_CONTRIBUTORS = 3;
@@ -149,6 +149,7 @@ public class GoalsGui {
         var stage = goalService.stage(goal);
         var goalName = Placeholder.component("goal", goalService.displayName(goal, language));
         var stepNumber = Placeholder.unparsed("step", String.valueOf(goal.index() + 1));
+        var task = Placeholder.component("task", goalService.task(goal, language));
 
         var lore = new ArrayList<Component>();
         if (unlocked) {
@@ -158,6 +159,7 @@ public class GoalsGui {
             lore.addAll(messenger.componentList(player, NodePath.path("gui", "goals", "item", "lore"),
                     goalName,
                     stepNumber,
+                    task,
                     Placeholder.unparsed("progress", GoalService.format(progress)),
                     Placeholder.unparsed("target", GoalService.format(target)),
                     Placeholder.unparsed("percent", String.valueOf(percent)),
@@ -169,6 +171,7 @@ public class GoalsGui {
             lore.addAll(messenger.componentList(player, NodePath.path("gui", "goals", "item", "lore-locked"),
                     goalName,
                     stepNumber,
+                    task,
                     Placeholder.component("previous", goalService.displayName(previous, language))
             ));
         }

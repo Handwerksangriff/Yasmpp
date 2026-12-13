@@ -2,6 +2,7 @@ package dev.thezexquex.yasmpp.modules.goals;
 
 import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.modules.progression.trigger.Trigger.TargetMatcher;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
 
 import java.util.Comparator;
@@ -12,10 +13,12 @@ import java.util.Optional;
  * A configured goal prepared for use: targets are resolved and milestones are in ascending order.
  * The index of a milestone is the stage of the goal's progress once it is reached.
  *
- * @param pathId the id of the path the goal belongs to
- * @param index  the position of the goal in its path, the first step is unlocked from the start
+ * @param pathId  the id of the path the goal belongs to
+ * @param index   the position of the goal in its path, the first step is unlocked from the start
+ * @param targets the resolved blocks, items or entities of the trigger, in the configured order
  */
-public record LoadedGoal(String id, String pathId, int index, GlobalGoal goal, Material icon, TargetMatcher matcher, List<Milestone> milestones) {
+public record LoadedGoal(String id, String pathId, int index, GlobalGoal goal, Material icon, List<Keyed> targets, TargetMatcher matcher,
+                         List<Milestone> milestones) {
     private static final String KEY_PREFIX = "goal:";
 
     /**
@@ -43,7 +46,9 @@ public record LoadedGoal(String id, String pathId, int index, GlobalGoal goal, M
                 .sorted(Comparator.comparingLong(Milestone::amount))
                 .toList();
         var icon = goal.icon() == null ? null : Material.matchMaterial(goal.icon());
-        return Optional.of(new LoadedGoal(goal.id(), pathId, index, goal, icon == null ? pathIcon : icon, goal.trigger().matcher(), milestones));
+        var targets = goal.trigger().resolveTargets();
+        return Optional.of(new LoadedGoal(goal.id(), pathId, index, goal, icon == null ? pathIcon : icon, targets,
+                goal.trigger().matcher(targets), milestones));
     }
 
     public String progressKey() {
