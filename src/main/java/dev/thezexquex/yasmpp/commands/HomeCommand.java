@@ -69,13 +69,32 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
         );
     }
 
+    /**
+     * Homes are unlocked by a global goal.
+     *
+     * @return whether homes are still locked, the player is told so
+     */
+    private boolean isLocked(Player player) {
+        if (plugin.configuration().main().homes().enabled()) {
+            return false;
+        }
+        plugin.messenger().sendMessage(player, NodePath.path("command", "home", "locked"));
+        return true;
+    }
+
     private void handleHomeShop(@NonNull CommandContext<Player> context) {
         var sender = context.sender();
+        if (isLocked(sender)) {
+            return;
+        }
         HomeSlotShop.open(sender, plugin);
     }
 
     private void handleHomes(CommandContext<Player> context) {
         var player = context.sender();
+        if (isLocked(player)) {
+            return;
+        }
         var smpPlayerOpt = plugin.smpPlayerService().get(player);
         smpPlayerOpt.ifPresent(smpPlayer -> {
             if (smpPlayer.getHomes().isEmpty()) {
@@ -95,6 +114,9 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
 
     private void handleDelHome(CommandContext<Player> context) {
         var player = context.sender();
+        if (isLocked(player)) {
+            return;
+        }
         var homeName = (String) context.get("homeName");
 
         var smpPlayerOpt = plugin.smpPlayerService().get(player);
@@ -117,6 +139,9 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
 
     private void handleSetHome(CommandContext<Player> contex) {
         var player = contex.sender();
+        if (isLocked(player)) {
+            return;
+        }
         var homeName = (String) contex.get("homeName");
 
         var smpPlayerOpt = plugin.smpPlayerService().get(player);
@@ -163,6 +188,9 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
         Bukkit.getServer().getScheduler().runTask(plugin, () -> {
             var player = commandSenderCommandContext.sender();
             var homeName = (String) commandSenderCommandContext.get("homeName");
+            if (isLocked(player)) {
+                return;
+            }
 
             var smpPlayerOpt = plugin.smpPlayerService().get(player);
 
@@ -186,7 +214,7 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
                 var countDownSettings = plugin.countdownConfiguration().main().countdown().teleport();
 
                 smpPlayer.getHome(homeName).ifPresent(home -> {
-                    var countDownInSec = plugin.configuration().main().teleport().teleportCoolDownInSeconds();
+                    var countDownInSec = plugin.configuration().main().homes().teleportCoolDownInSeconds();
                     var countDown = Countdown.builder()
                             .withRunOnFinish(() -> handleCountDownFinish(home, smpPlayer))
                             .withRunOnStep(duration -> handleCountDownStep(duration, countDownSettings, player))

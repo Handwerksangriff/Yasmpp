@@ -5,6 +5,8 @@ import de.unknowncity.astralib.common.database.StandardDataBaseProvider;
 import de.unknowncity.astralib.common.hook.HookRegistry;
 import de.unknowncity.astralib.common.message.lang.Language;
 import de.unknowncity.astralib.common.message.lang.Localization;
+import de.unknowncity.astralib.common.service.Service;
+import de.unknowncity.astralib.common.service.ServiceRegistry;
 import de.unknowncity.astralib.paper.api.hook.PaperPluginHook;
 import de.unknowncity.astralib.paper.api.hook.defaulthooks.PlaceholderApiHook;
 import de.unknowncity.astralib.paper.api.message.PaperMessenger;
@@ -15,6 +17,7 @@ import dev.chojo.ocular.key.Key;
 import dev.thezexquex.yasmpp.commands.*;
 import dev.thezexquex.yasmpp.commands.admin.*;
 import dev.thezexquex.yasmpp.configuration.CountdownConfiguration;
+import dev.thezexquex.yasmpp.configuration.GoalsConfiguration;
 import dev.thezexquex.yasmpp.configuration.PortalConfiguration;
 import dev.thezexquex.yasmpp.configuration.YasmppConfiguration;
 import dev.thezexquex.yasmpp.configuration.migrations.V1DatabaseSettingsMigration;
@@ -23,6 +26,8 @@ import dev.thezexquex.yasmpp.configuration.migrations.V3PortalStateIndicesMigrat
 import dev.thezexquex.yasmpp.data.database.dao.HomeDao;
 import dev.thezexquex.yasmpp.data.database.dao.HomeSlotDao;
 import dev.thezexquex.yasmpp.data.database.dao.LocationDao;
+import dev.thezexquex.yasmpp.data.database.dao.MailDao;
+import dev.thezexquex.yasmpp.data.database.dao.ProgressDao;
 import dev.thezexquex.yasmpp.data.service.HomeService;
 import dev.thezexquex.yasmpp.data.service.LocationService;
 import dev.thezexquex.yasmpp.data.service.SmpPlayerService;
@@ -32,6 +37,11 @@ import dev.thezexquex.yasmpp.gamesettings.IntegerGameSetting;
 import dev.thezexquex.yasmpp.hooks.PlanHook;
 import dev.thezexquex.yasmpp.modules.blockdamage.ExplosionBlockDamageListener;
 import dev.thezexquex.yasmpp.modules.chat.ChatListener;
+import dev.thezexquex.yasmpp.modules.goals.GoalListener;
+import dev.thezexquex.yasmpp.modules.goals.GoalPlaceholders;
+import dev.thezexquex.yasmpp.modules.goals.GoalService;
+import dev.thezexquex.yasmpp.modules.goals.PathPlaceholders;
+import dev.thezexquex.yasmpp.modules.goals.PlacedBlockTracker;
 import dev.thezexquex.yasmpp.modules.joinleavemessage.PlayerJoinListener;
 import dev.thezexquex.yasmpp.modules.joinleavemessage.PlayerQuitListener;
 import dev.thezexquex.yasmpp.modules.lockportal.LockPortalListener;
@@ -41,10 +51,15 @@ import dev.thezexquex.yasmpp.modules.lockportal.nether.NetherUnlockHandler;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PlayerInteractListener;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PortalEntityCleanupListener;
 import dev.thezexquex.yasmpp.modules.lockportal.nether.PortalScanListener;
+import dev.thezexquex.yasmpp.modules.mail.MailListener;
+import dev.thezexquex.yasmpp.modules.mail.MailService;
 import dev.thezexquex.yasmpp.modules.mobileworkstations.WorkstationInteractListener;
+import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
 import dev.thezexquex.yasmpp.modules.respawn.RespawnListener;
 import dev.thezexquex.yasmpp.modules.signedit.SignEditListener;
 import dev.thezexquex.yasmpp.modules.spawnelytra.ElytraManager;
+import dev.thezexquex.yasmpp.placeholder.PlaceholderRegistry;
+import dev.thezexquex.yasmpp.placeholder.YasmppExpansion;
 import dev.thezexquex.yasmpp.modules.spawnelytra.listener.*;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -61,6 +76,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
     private Configurations<YasmppConfiguration> mainConfiguration;
     private Configurations<CountdownConfiguration> countdownConfiguration;
     private Configurations<PortalConfiguration> portalConfiguration;
+    private Configurations<GoalsConfiguration> goalsConfiguration;
 
     private PaperMessenger messenger;
     private LocationService locationService;
@@ -69,10 +85,12 @@ public class YasmpPlugin extends PaperAstraPlugin {
     private ElytraManager elytraManager;
     private NetherPortalManager netherPortalManager;
     private GameSettingRegistry gameSettingRegistry;
+    private PlaceholderRegistry placeholderRegistry;
 
     @Override
     public void onPluginEnable() {
         gameSettingRegistry = new GameSettingRegistry();
+        placeholderRegistry = new PlaceholderRegistry();
         reloadPlugin();
         initDataServices();
         applyListeners();
@@ -81,6 +99,8 @@ public class YasmpPlugin extends PaperAstraPlugin {
         hookRegistry.register(new PlanHook(this));
 
         registerGameSettings();
+        initMail();
+        initGoals();
 
         applyCommands();
         elytraManager = new ElytraManager(this);
@@ -90,18 +110,26 @@ public class YasmpPlugin extends PaperAstraPlugin {
         netherPortalManager.respawnPortal();
 
         Permissions.ALL_PERMISSIONS.forEach(permission -> Bukkit.getPluginManager().addPermission(new Permission(permission)));
+
+        // Registered last, so that every module had the chance to add its placeholders
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            new YasmppExpansion(this, placeholderRegistry).register();
+        }
     }
 
     private void registerGameSettings() {
-        gameSettingRegistry.register(new BooleanGameSetting("lock-nether", "Lock Nether portals", () -> mainConfiguration.main().general().portals().lockNether(), (val) -> mainConfiguration.main().general().portals().lockNether(val)));
-        gameSettingRegistry.register(new BooleanGameSetting("lock-end", "Lock End portals", () -> mainConfiguration.main().general().portals().lockEnd(), (val) -> mainConfiguration.main().general().portals().lockEnd(val)));
-        gameSettingRegistry.register(new BooleanGameSetting("block-damage-tnt", "TNT block damage", () -> mainConfiguration.main().general().explosionDamage().doTntDamage(), (val) -> mainConfiguration.main().general().explosionDamage().setDoTntDamage(val)));
-        gameSettingRegistry.register(new BooleanGameSetting("block-damage-creeper", "Creeper block damage", () -> mainConfiguration.main().general().explosionDamage().doCreeperDamage(), (val) -> mainConfiguration.main().general().explosionDamage().setDoCreeperDamage(val)));
-        gameSettingRegistry.register(new IntegerGameSetting("elytra-max-boosts", "Max boosts for elytra at spawn", () -> mainConfiguration.main().general().spawnElytra().maxBoosts(), (val) -> mainConfiguration.main().general().spawnElytra().setMaxBoosts(val)));
-        gameSettingRegistry.register(new IntegerGameSetting("elytra-radius", "Radius for elytra boosts at spawn", () -> mainConfiguration.main().general().spawnElytra().radius(), (val) -> mainConfiguration.main().general().spawnElytra().setRadius(val)));
-        gameSettingRegistry.register(new BooleanGameSetting("tp-cancel-on-move", "Cancel teleport on move", () -> mainConfiguration.main().teleport().cancelOnMove(), (val) -> mainConfiguration.main().teleport().setCancelOnMove(val)));
-        gameSettingRegistry.register(new IntegerGameSetting("tp-cooldown", "Teleport cooldown", () -> mainConfiguration.main().teleport().teleportCoolDownInSeconds(), (val) -> mainConfiguration.main().teleport().setTeleportCoolDownInSeconds(val)));
-        gameSettingRegistry.register(new BooleanGameSetting("tp-bypassed-by-permission", "Permission bypasses teleport cooldown", () -> mainConfiguration.main().teleport().permissionBypassesCoolDown(), (val) -> mainConfiguration.main().teleport().setPermissionBypassesCoolDown(val)));
+        var defaults = new YasmppConfiguration();
+        gameSettingRegistry.register(new BooleanGameSetting("lock-nether", "Lock Nether portals", () -> mainConfiguration.main().general().portals().lockNether(), (val) -> mainConfiguration.main().general().portals().lockNether(val), () -> defaults.general().portals().lockNether()));
+        gameSettingRegistry.register(new BooleanGameSetting("lock-end", "Lock End portals", () -> mainConfiguration.main().general().portals().lockEnd(), (val) -> mainConfiguration.main().general().portals().lockEnd(val), () -> defaults.general().portals().lockEnd()));
+        gameSettingRegistry.register(new BooleanGameSetting("block-damage-tnt", "TNT block damage", () -> mainConfiguration.main().general().explosionDamage().doTntDamage(), (val) -> mainConfiguration.main().general().explosionDamage().setDoTntDamage(val), () -> defaults.general().explosionDamage().doTntDamage()));
+        gameSettingRegistry.register(new BooleanGameSetting("block-damage-creeper", "Creeper block damage", () -> mainConfiguration.main().general().explosionDamage().doCreeperDamage(), (val) -> mainConfiguration.main().general().explosionDamage().setDoCreeperDamage(val), () -> defaults.general().explosionDamage().doCreeperDamage()));
+        gameSettingRegistry.register(new IntegerGameSetting("elytra-max-boosts", "Max boosts for elytra at spawn", () -> mainConfiguration.main().general().spawnElytra().maxBoosts(), (val) -> mainConfiguration.main().general().spawnElytra().setMaxBoosts(val), () -> defaults.general().spawnElytra().maxBoosts()));
+        gameSettingRegistry.register(new IntegerGameSetting("elytra-radius", "Radius for elytra boosts at spawn", () -> mainConfiguration.main().general().spawnElytra().radius(), (val) -> mainConfiguration.main().general().spawnElytra().setRadius(val), () -> defaults.general().spawnElytra().radius()));
+        gameSettingRegistry.register(new BooleanGameSetting("tp-cancel-on-move", "Cancel teleport on move", () -> mainConfiguration.main().teleport().cancelOnMove(), (val) -> mainConfiguration.main().teleport().setCancelOnMove(val), () -> defaults.teleport().cancelOnMove()));
+        gameSettingRegistry.register(new IntegerGameSetting("tp-cooldown", "Teleport cooldown", () -> mainConfiguration.main().teleport().teleportCoolDownInSeconds(), (val) -> mainConfiguration.main().teleport().setTeleportCoolDownInSeconds(val), () -> defaults.teleport().teleportCoolDownInSeconds()));
+        gameSettingRegistry.register(new BooleanGameSetting("tp-bypassed-by-permission", "Permission bypasses teleport cooldown", () -> mainConfiguration.main().teleport().permissionBypassesCoolDown(), (val) -> mainConfiguration.main().teleport().setPermissionBypassesCoolDown(val), () -> defaults.teleport().permissionBypassesCoolDown()));
+        gameSettingRegistry.register(new BooleanGameSetting("homes-enabled", "Homes are unlocked", () -> mainConfiguration.main().homes().enabled(), (val) -> mainConfiguration.main().homes().setEnabled(val), () -> defaults.homes().enabled()));
+        gameSettingRegistry.register(new IntegerGameSetting("home-cooldown", "Home teleport cooldown", () -> mainConfiguration.main().homes().teleportCoolDownInSeconds(), (val) -> mainConfiguration.main().homes().setTeleportCoolDownInSeconds(val), () -> defaults.homes().teleportCoolDownInSeconds()));
     }
 
     @Override
@@ -110,12 +138,17 @@ public class YasmpPlugin extends PaperAstraPlugin {
         if (netherPortalManager != null) {
             netherPortalManager.reload();
         }
+        serviceRegistry.getRegistered(GoalService.class).ifPresent(GoalService::reload);
     }
 
     @Override
     public void onPluginDisable() {
         if (netherPortalManager != null) {
             netherPortalManager.onDisable();
+        }
+        // The registry starts services on registration, but does not shut them down on its own
+        if (serviceRegistry != null) {
+            serviceRegistry.getAllRegistered().forEach(Service::shutdown);
         }
     }
 
@@ -150,12 +183,14 @@ public class YasmpPlugin extends PaperAstraPlugin {
         var mainKey = Key.builder(Path.of("config.yml"), YasmppConfiguration::new).build();
         var countdownKey = Key.builder(Path.of("countdowns.yml"), CountdownConfiguration::new).build();
         var portalKey = Key.builder(Path.of("portal.yml"), PortalConfiguration::new).build();
+        var goalsKey = Key.builder(Path.of("goals.yml"), GoalsConfiguration::new).build();
 
         var basePath = getDataPath();
 
         mainConfiguration = Configurations.builder(mainKey, new YamlDataFormat()).setBase(basePath).build();
         countdownConfiguration = Configurations.builder(countdownKey, new YamlDataFormat()).setBase(basePath).build();
         portalConfiguration = Configurations.builder(portalKey, new YamlDataFormat()).setBase(basePath).build();
+        goalsConfiguration = Configurations.builder(goalsKey, new YamlDataFormat()).setBase(basePath).build();
     }
 
     private void applyListeners() {
@@ -210,6 +245,31 @@ public class YasmpPlugin extends PaperAstraPlugin {
         new SysInfoCommand(this).apply(commandManager);
     }
 
+    private void initMail() {
+        var mailService = serviceRegistry.getRegistered(MailService.class).orElseThrow();
+        getServer().getPluginManager().registerEvents(new MailListener(this, mailService), this);
+        new PostCommand(this, mailService).apply(commandManager);
+    }
+
+    /**
+     * Needs the game settings and the mail, since reaching a milestone on startup may already grant rewards.
+     */
+    private void initGoals() {
+        var progressService = serviceRegistry.getRegistered(ProgressService.class).orElseThrow();
+        var goalService = new GoalService(this, progressService);
+        serviceRegistry.register(goalService);
+
+        var placedBlockTracker = new PlacedBlockTracker(this, goalService);
+        var pluginManager = getServer().getPluginManager();
+        pluginManager.registerEvents(placedBlockTracker, this);
+        pluginManager.registerEvents(new GoalListener(goalService, placedBlockTracker), this);
+
+        placeholderRegistry.register(GoalPlaceholders.PREFIX, new GoalPlaceholders(goalService));
+        placeholderRegistry.register(PathPlaceholders.PREFIX, new PathPlaceholders(goalService));
+        new GoalsCommand(this, goalService).apply(commandManager);
+        new GoalCommand(this, goalService).apply(commandManager);
+    }
+
     private void initDataServices() {
         var queryConfig = StandardDataBaseProvider.updateAndConnectToDataBase(
                 mainConfiguration.main().database(),
@@ -225,6 +285,9 @@ public class YasmpPlugin extends PaperAstraPlugin {
         var homeSlotDao = new HomeSlotDao(queryConfig);
         smpPlayerService = new SmpPlayerService(this);
         homeService = new HomeService(homeDao, homeSlotDao, smpPlayerService);
+
+        serviceRegistry.register(new ProgressService(this, new ProgressDao(queryConfig)));
+        serviceRegistry.register(new MailService(new MailDao(queryConfig)));
     }
 
     public HookRegistry<PaperAstraPlugin, PaperPluginHook> hookRegistry() {
@@ -241,6 +304,10 @@ public class YasmpPlugin extends PaperAstraPlugin {
 
     public Configurations<PortalConfiguration> portalConfiguration() {
         return portalConfiguration;
+    }
+
+    public Configurations<GoalsConfiguration> goalsConfiguration() {
+        return goalsConfiguration;
     }
 
     public PaperMessenger messenger() {
@@ -279,5 +346,13 @@ public class YasmpPlugin extends PaperAstraPlugin {
 
     public GameSettingRegistry gameSettingRegistry() {
         return gameSettingRegistry;
+    }
+
+    public PlaceholderRegistry placeholderRegistry() {
+        return placeholderRegistry;
+    }
+
+    public ServiceRegistry<PaperAstraPlugin> serviceRegistry() {
+        return serviceRegistry;
     }
 }

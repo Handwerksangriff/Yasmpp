@@ -1,6 +1,67 @@
 prefix: "<white>[<gradient:#18edad:#18edea>Handwerksangriff</gradient><white>] "
 chat-format: "<hover:show_text:'<yellow>Klicke um deinen Status zu ändern!'><click:run_command:'/status'>%eternaltags_tag_stripped%</click></hover> <white><player> <dark_gray>» <gray><message>"
 gui:
+  page:
+    previous: "<!i><gray>Vorherige Seite"
+    next: "<!i><gray>Nächste Seite"
+  goals:
+    title: "           <gradient:#18edad:#18edea>Gᴇᴍᴇɪɴsᴄʜᴀꜰᴛsᴢɪᴇʟᴇ"
+    path-title: "<path>"
+    back: "<!i><gray>Zurück zur Übersicht"
+    path:
+      name: "<!i><path>"
+      lore:
+        - ""
+        - "<!i><gray>Schritt <yellow><step><gray>/<yellow><steps>"
+      lore-completed:
+        - ""
+        - "<!i><green><bold>Alle <steps> Schritte abgeschlossen!"
+      # One line per step, below the lore
+      step-completed: "<!i> <green>✔ <gray><goal>"
+      step-current: "<!i> <yellow>➜ <goal> <dark_gray>(<yellow><progress><gray>/<yellow><target><dark_gray>)"
+      step-locked: "<!i> <dark_gray>🔒 <goal>"
+      lore-footer:
+        - ""
+        - "<!i><yellow>Klicke für Details"
+    item:
+      name: "<!i><gray><step>. <goal>"
+      name-locked: "<!i><dark_gray>🔒 <step>. <goal>"
+      lore:
+        - ""
+        - "<!i><gray>Fortschritt: <yellow><progress><gray>/<yellow><target>"
+        - "<!i><bar> <gray>(<yellow><percent>%<gray>)"
+        - "<!i><gray>Dein Beitrag: <yellow><contribution>"
+        - ""
+      lore-locked:
+        - ""
+        - "<!i><red>Gesperrt! <gray>Schließt zuerst <previous> <gray>ab."
+        - ""
+      milestones-header: "<!i><gray>Meilensteine:"
+      milestone-reached: "<!i> <green>✔ <yellow><amount> <dark_gray>» <description>"
+      milestone-open: "<!i> <red>✘ <yellow><amount> <dark_gray>» <description>"
+      top-header: "<!i><gray>Top-Beitragende:"
+      top-entry: "<!i> <gray><rank>. <yellow><player> <dark_gray>(<gray><amount><dark_gray>)"
+      completed: "<!i><green><bold>Abgeschlossen!"
+    # Names of paths and goals and milestone descriptions, referenced by path in goals.yml
+    paths:
+      mine-stone: "<gray>Steinbruch"
+      kill-zombies: "<dark_green>Zombiejagd"
+      monster-hunter: "<red>Monsterjäger"
+    name:
+      mine-stone: "<gray>Steinbruch"
+      kill-zombies: "<dark_green>Zombiejagd"
+      hostile-mobs: "<red>Nachtschwärmer"
+      enderman: "<dark_purple>Endermanjagd"
+      zombie-horde: "<dark_green>Zombiehorde"
+    milestone:
+      homes-unlocked: "<green>Homes freischalten"
+      home-cooldown-reduced: "<green>/home-Cooldown auf 5 Sekunden"
+      night-vision-potions: "<green>Nachtsicht-Tränke beim Postboten"
+      next-step: "<green>Nächsten Schritt freischalten"
+      leather-recipe: "<green>Leder aus Verrottetem Fleisch im Ofen"
+  mail:
+    title: "              <gradient:#f5c542:#f59e42>Pᴏsᴛʙᴏx"
+    take-all: "<!i><green>Alles abholen"
   homeslotshop:
     title: "              <gradient:#00bbff:#0055ff:#00bbff>Hᴏᴍᴇ Sʜᴏᴘ"
     item:
@@ -17,6 +78,16 @@ gui:
         - "<!i><gray>Dieser Slot ist bereits freigeschaltet!"
 
 command:
+  goal:
+    not-found: "<prefix><red>Es gibt kein Ziel namens <yellow><goal-id>"
+    add: "<prefix><green>Der Fortschritt von <goal> <green>steht jetzt bei <yellow><progress><green>/<yellow><target>"
+    set: "<prefix><green>Der Fortschritt von <goal> <green>wurde auf <yellow><progress><green>/<yellow><target> <green>gesetzt"
+    complete: "<prefix><green>Das Ziel <goal> <green>wurde abgeschlossen"
+    reset: "<prefix><green>Das Ziel <goal> <green>und alle folgenden Schritte wurden zurückgesetzt, ihre Freischaltungen sind wieder gesperrt"
+    locked: "<prefix><red>Das Ziel <goal> <red>ist noch gesperrt. Schließe zuerst die Schritte davor ab, z. B. mit <yellow>/goal complete"
+  post:
+    empty: "<prefix><gray>Der Postbote hat gerade keine Post für dich."
+    inventory-full: "<prefix><red>Dein Inventar ist voll! Der Rest bleibt in deiner Postbox."
   homeslot:
     error: "<prefix><red>Es ist ein Fehler aufgetreten. Bitte melde das der Projektleitung!"
     not-enough-currency: "<prefix><red>Du hast nicht genügend <yellow><material></yellow>. Du hast <yellow><has> <red>von <yellow><needs>"
@@ -24,6 +95,7 @@ command:
     success: "<prefix><green>Du hast einen neuen Homeslot freiigechaltet und hast nun <yellow><total>"
   home:
     success: "<prefix><green>Du wurdest zu <yellow><home-name> <green>teleportiert!"
+    locked: "<prefix><red>Homes sind noch gesperrt! Schaltet sie gemeinsam über ein Gemeinschaftsziel frei."
     notfound: "<prefix><red>Es wurde kein Home namens <yellow><home-name> <red>gefunden"
   sethome:
     success: "<prefix><green>Du hast ein Home gesetzt: <yellow><home-name>"
@@ -314,4 +386,18 @@ event:
     filter:
       block: "<prefix><red>Deine Chatnachricht enthält verbotene Ausdrücke!"
       notify: "<yellow>[<dark_red><bold>Chat Violation<yellow>] <bold><white> von <yellow><violator> <white>-> <input>"
+  goal:
+    bossbar: "<goal> <gray>(<yellow><progress><gray>/<yellow><target><gray>) <dark_gray>| <gray>Dein Beitrag: <yellow><contribution>"
+    progress: "<prefix><gray>Das Gemeinschaftsziel <goal> <gray>ist zu <yellow><percent>% <gray>erreicht! <dark_gray>(<yellow><progress><dark_gray>/<yellow><target><dark_gray>)"
+    milestone: "<prefix><green><bold>Gemeinschaftsziel erreicht!</bold> <goal> <green>hat <yellow><target> <green>erreicht!"
+    unlocked: "<prefix><gold><bold>Neues Ziel!</bold> <path> <gray>Schritt <yellow><step><gray>/<yellow><steps><gray>: <goal> <dark_gray>(<yellow><progress><dark_gray>/<yellow><target><dark_gray>)"
+    path-completed: "<prefix><gold><bold>Pfad abgeschlossen!</bold> <path> <gold>ist vollständig geschafft!"
+    reward:
+      homes-unlocked: "<prefix><green>Homes wurden freigeschaltet! Nutze <yellow>/sethome<green>, um dein erstes Home zu setzen."
+      home-cooldown-reduced: "<prefix><green>Der Cooldown von <yellow>/home <green>wurde verringert!"
+      night-vision-potions: "<prefix><green>Jeder bekommt Nachtsicht-Tränke!"
+      leather-recipe: "<prefix><green>Verrottetes Fleisch kann ab jetzt im Ofen zu <yellow>Leder <green>gebrannt werden!"
+  mail:
+    delivered: "<prefix><gold>Der Postbote am Spawn hat neue Post für alle! <gray>Hol sie dir mit <yellow>/post <gray>ab."
+    waiting: "<prefix><gold>Der Postbote am Spawn hat Post für dich! <gray>Hol sie dir mit <yellow>/post <gray>ab."
 actionbar: "<yellow>%headblocks_current% von %headblocks_max% Geschenken gefunden"

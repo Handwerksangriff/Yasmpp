@@ -8,8 +8,8 @@ import dev.thezexquex.yasmpp.commands.ontime.OnTimeTopCommand;
 import dev.thezexquex.yasmpp.data.plan.LiveSessions;
 import dev.thezexquex.yasmpp.data.plan.PlanSessionRepository;
 import dev.thezexquex.yasmpp.data.plan.PlaytimeService;
-import dev.thezexquex.yasmpp.modules.playtime.PlaytimeExpansion;
 import dev.thezexquex.yasmpp.modules.playtime.PlaytimeListener;
+import dev.thezexquex.yasmpp.modules.playtime.PlaytimePlaceholders;
 import dev.thezexquex.yasmpp.modules.playtime.PlaytimeSnapshots;
 
 import java.time.ZoneId;
@@ -42,7 +42,7 @@ public class PlanHook extends PaperPluginHook {
             plugin.getServer().getPluginManager().registerEvents(snapshots, plugin);
             // Players that are already online after a reload
             plugin.getServer().getOnlinePlayers().forEach(player -> snapshots.load(player.getUniqueId()));
-            new PlaytimeExpansion(yasmpPlugin, playtimeService, snapshots).register();
+            yasmpPlugin.placeholderRegistry().register(PlaytimePlaceholders.PREFIX, new PlaytimePlaceholders(playtimeService, snapshots));
         }
 
         new OnTimeCommand(yasmpPlugin, playtimeService).apply(plugin.commandManager());

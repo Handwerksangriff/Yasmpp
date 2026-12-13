@@ -8,12 +8,17 @@ public abstract class GameSetting<T> {
     private final String description;
     private final Supplier<T> getter;
     private final Consumer<T> setter;
+    private final Supplier<T> defaultValue;
 
-    public GameSetting(String id, String description, Supplier<T> getter, Consumer<T> setter) {
+    /**
+     * @param defaultValue the value of a freshly created configuration, restored by {@code /game reset}
+     */
+    public GameSetting(String id, String description, Supplier<T> getter, Consumer<T> setter, Supplier<T> defaultValue) {
         this.id = id;
         this.description = description;
         this.getter = getter;
         this.setter = setter;
+        this.defaultValue = defaultValue;
     }
 
     public String id() {
@@ -31,6 +36,15 @@ public abstract class GameSetting<T> {
     public void setValue(T value) {
         setter.accept(value);
     }
+
+    public void resetToDefault() {
+        setValue(defaultValue.get());
+    }
+
+    /**
+     * @throws IllegalArgumentException if the value can not be parsed
+     */
+    public abstract void setValueFromString(String value);
 
     public abstract String getValueAsString();
 }

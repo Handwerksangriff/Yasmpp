@@ -18,6 +18,7 @@
 - Playtime statistics powered by [PlayerAnalytics](https://github.com/UnknownCityMC/PlayerAnalytics)
 - Lock the Nether by requiring your players to complete a Nether portal holgram that can be fully customized and positioned where you want
 - Player homes with the option to buy more homes via the home shop
+- Global goal paths all players work on together (e.g. mine 100.000 stone, then kill 50 Endermen) that unlock features like homes, recipes or item drops at the spawn mailbox
 - Open every crafting table (Craftingtable, Smithingtable,and Ender-Chest and so on and so on) without placing (Sneak + right click)
 - Disable explosion block damage for Creepers and/or TNT. It's your choice!
 - Lock End access for a joint event
@@ -39,7 +40,7 @@
   - **Description:** Sets your current location as the server spawn location.
 - **`/home <homeName>`**
   - **Permission:** `yasmpp.command.home`
-  - **Description:** Teleports you to a saved home location with a cooldown countdown.
+  - **Description:** Teleports you to a saved home location with a cooldown countdown (`home-cooldown` game setting). All home commands are locked until the `homes-enabled` game setting is set, usually by a global goal.
 - **`/sethome <homeName> [--override|-o]`**
   - **Permission:** `yasmpp.command.sethome`
   - **Description:** Sets a new home at your current location (or overwrites an existing one if the override flag is used), up to your unlocked home slot limit.
@@ -57,7 +58,7 @@
   - **Description:** Displays the current value or updates a plugin game setting (e.g. portal locks, explosion damage, spawn elytra, teleport cooldowns).
 - **`/game <start|reset> [--hard]`**
   - **Permission:** `yasmpp.command.game.start`, `yasmpp.command.game.reset`
-  - **Description:** Starts the game with a countdown, teleports players to spawn, and resizes the world border. Or resets the game back to lobby settings (with `--hard` clearing player inventories, Ender Chests, advancements, and recipes).
+  - **Description:** Starts the game with a countdown, teleports players to spawn, and resizes the world border. Or resets the game back to lobby settings (with `--hard` clearing player inventories, Ender Chests, advancements, and recipes, resetting all global goals and restoring the defaults of every game setting a goal rewards).
 - **`/gamemode <gamemode> [player]`** (Alias: `/gm`)
   - **Permission:** `yasmpp.command.gamemode`
   - **Description:** Changes the game mode (survival, creative, adventure, spectator) for yourself or a specified player.
@@ -88,6 +89,90 @@
 - **`/sysinfo live`**
   - **Permission:** `yasmpp.command.sysinfo`
   - **Description:** Toggles a live view of CPU, RAM and TPS in your action bar, updated every second.
+- **`/goals`**
+  - **Permission:** `yasmpp.command.goals`
+  - **Description:** Opens an overview of all goal paths, one item per path with a short summary of its steps. Clicking a path shows its steps in a row: completed and current steps with their progress, milestones, your contribution and the top contributors, locked steps with what they need and unlock. Both layouts can be changed with `guiStructure` and `pathGuiStructure` in `goals.yml`.
+- **`/goal <add|set> <goal> <amount>`**, **`/goal <complete|reset> <goal>`**
+  - **Permission:** `yasmpp.command.goal.add`, `yasmpp.command.goal.set`, `yasmpp.command.goal.complete`, `yasmpp.command.goal.reset`
+  - **Description:** Corrects the progress of a goal (a step of a path, addressed by its id). Reached milestones grant their rewards right away, lowering the progress does not take them back. `add` and `set` are refused for locked steps, `complete` also completes all steps before the goal. `reset` also resets all steps after it and takes back what their rewards unlocked (game settings, recipes), items already delivered to the mailbox stay.
+- **`/post [player]`**
+  - **Permission:** `yasmpp.command.post`, `yasmpp.command.post.others`
+  - **Description:** Opens the mailbox with the items delivered by goal rewards. Click an item to take it, or take everything at once, what does not fit stays in the mailbox. With a player, e.g. for an NPC run by the console, opens the mailbox of that player.
 - **`/astralib reload Yasmpp`**
   - **Permission:** `astralib.command.reload`
   - **Description:** Reloads the plugin configuration and translation files.
+
+### Global goals
+
+Goals are configured in `goals.yml` as paths. The steps of a path are unlocked one after another: a step only counts once the step before it is completed, so its progress starts at 0 when it is unlocked. A single goal is a path with one step.
+
+```yaml
+paths:
+  monster-hunter:
+    displayName: "gui.goals.paths.monster-hunter"  # path in the language file
+    icon: "IRON_SWORD"                # shown in /goals
+    steps:
+    - id: "hostile-mobs"              # unique across all paths, used in commands and placeholders
+      displayName: "gui.goals.name.hostile-mobs"
+      icon: "SKELETON_SKULL"          # optional, the path's icon if not set
+      trigger:
+        type: "ENTITY_KILL"           # BLOCK_BREAK, ENTITY_KILL, CRAFT_ITEM or SMELT_ITEM
+        targets:                      # block / item / entity keys or tags prefixed with #, e.g. "#minecraft:logs"
+        - "minecraft:zombie"
+        - "minecraft:skeleton"
+        - "minecraft:spider"
+      milestones:
+      - amount: 150
+        description: "gui.goals.milestone.night-vision-potions"  # path in the language file, shown in /goals
+        rewards:
+        - type: "item"                # delivered to the mailbox of every player, see /post
+          items:
+          - item: "minecraft:potion[potion_contents={potion:\"minecraft:night_vision\"}]"  # like in /give
+            amount: 2
+    - id: "zombie-horde"
+      displayName: "gui.goals.name.zombie-horde"
+      trigger:
+        type: "ENTITY_KILL"
+        targets:
+        - "minecraft:zombie"
+      milestones:
+      - amount: 500
+        description: "gui.goals.milestone.leather-recipe"
+        rewards:
+        - type: "recipe"              # added for everyone, again on every start, removed on reset
+          id: "rotten-flesh-leather"  # becomes yasmpp:rotten-flesh-leather
+          recipeType: "FURNACE"       # FURNACE, SMOKING, BLASTING, CAMPFIRE, SHAPED or SHAPELESS
+          result:
+            item: "minecraft:leather"
+            amount: 1
+          ingredients:                # cooking: exactly one, shapeless: up to nine, item tags prefixed with #
+          - "minecraft:rotten_flesh"
+          experience: 0.1             # cooking only, optional
+          cookingTime: null           # cooking only, in ticks, the vanilla time if not set
+          # shaped recipes use shape and keys instead of ingredients:
+          # shape: ["LL", "LL"]
+          # keys: {L: "minecraft:rotten_flesh"}
+        - type: "game-setting"        # sets a /gamesettings value
+          setting: "homes-enabled"
+          value: "true"
+        - type: "broadcast"           # message, title and subtitle are paths in the language file, all optional
+          message: "event.goal.reward.leather-recipe"
+          sound: "minecraft:ui.toast.challenge_complete"
+        - type: "command"             # runs as console
+          command: "say Leather unlocked"
+```
+
+- Trigger types:
+  - `BLOCK_BREAK`: breaking a block, targets are blocks, block tags or item tags.
+  - `ENTITY_KILL`: killing an entity, targets are entity types or entity type tags.
+  - `CRAFT_ITEM`: crafting in the inventory or on a crafting table, counted per resulting item (shift-clicks included), targets are items or item tags.
+  - `SMELT_ITEM`: taking items out of a furnace, smoker or blast furnace, counted per item, targets are items or item tags. Items taken out by hoppers do not count.
+- Only players in survival or adventure mode contribute. Blocks placed by players or formed by stone generators do not count.
+- Progress is saved every 30 seconds and on shutdown.
+- Players see a short bossbar while contributing, progress is broadcast at 25, 50 and 75 % of the next milestone. Unlocking a step and completing a path are broadcast as well.
+- Items of `item` rewards are delivered once for the whole server: every player can take them once with `/post`, players who join for the first time later included. Players are reminded on join if their mailbox is not empty. `/game reset --hard` empties all mailboxes.
+
+#### Placeholders (PlaceholderAPI)
+
+- `%yasmpp_goal_<goal>_<field>%` with the fields `name`, `progress`, `target` (next milestone), `final` (last milestone), `percent` (towards the next milestone), `stage` (reached milestones), `unlocked`, `completed` and `contribution` (of the player), e.g. `%yasmpp_goal_mine-stone_percent%`.
+- `%yasmpp_path_<path>_<field>%` with the fields `name`, `step` (number of the current step), `steps`, `goal` (id of the current step), `goal_name` and `completed`, e.g. `%yasmpp_path_monster-hunter_goal_name%`. The current step is the first one not completed.
