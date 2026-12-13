@@ -13,8 +13,10 @@ import dev.thezexquex.yasmpp.modules.progression.reward.Reward;
 import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.translation.Translatable;
 import org.bukkit.Keyed;
 import org.bukkit.entity.Player;
 import org.spongepowered.configurate.NodePath;
@@ -302,7 +304,8 @@ public class GoalService implements Service<PaperAstraPlugin> {
                 placeholders(nextGoal, defaultLanguage(), progress(nextGoal), nextGoal.milestoneAt(stage(nextGoal)).amount()),
                 pathName,
                 Placeholder.unparsed("step", String.valueOf(nextGoal.index() + 1)),
-                Placeholder.unparsed("steps", String.valueOf(path.steps().size()))
+                Placeholder.unparsed("steps", String.valueOf(path.steps().size())),
+                Placeholder.component("task", task(nextGoal, defaultLanguage()))
         );
         // Usually nothing is reached yet, unless the next step had progress before it was locked again
         reachMilestones(nextGoal);
@@ -325,6 +328,42 @@ public class GoalService implements Service<PaperAstraPlugin> {
      */
     public Component displayName(LoadedGoal goal, Language language) {
         return plugin.messenger().component(language, LanguagePaths.parse(goal.goal().displayName()));
+    }
+
+    /**
+     * @return what players have to do, generated from the trigger with the formats in {@code gui.goals.task} of the language file:
+     * the targets are formatted one by one, joined and inserted into the format of the trigger type.
+     * Targets beyond {@code taskTargets} in goals.yml are summarized.
+     */
+    public Component task(LoadedGoal goal, Language language) {
+        var messenger = plugin.messenger();
+        var limit = Math.max(1, plugin.goalsConfiguration().main().taskTargets());
+        var targets = goal.targets().stream()
+                .limit(limit)
+                .map(target -> messenger.component(language, NodePath.path("gui", "goals", "task", "target"),
+                        Placeholder.component("target", targetName(target))))
+                .toList();
+        var more = goal.targets().size() - targets.size();
+        var separator = messenger.component(language, NodePath.path("gui", "goals", "task", "separator"));
+        var join = JoinConfiguration.builder().separator(separator);
+        if (more == 0) {
+            join.lastSeparator(messenger.component(language, NodePath.path("gui", "goals", "task", "last-separator")));
+        }
+        var names = Component.join(join.build(), targets);
+        if (more > 0) {
+            names = names.append(messenger.component(language, NodePath.path("gui", "goals", "task", "more"),
+                    Placeholder.unparsed("amount", String.valueOf(more))));
+        }
+        return messenger.component(language,
+                NodePath.path("gui", "goals", "task", goal.goal().trigger().type().name().toLowerCase(Locale.ROOT).replace('_', '-')),
+                Placeholder.component("targets", names),
+                Placeholder.unparsed("count", String.valueOf(goal.targets().size())));
+    }
+
+    private static Component targetName(Keyed target) {
+        return target instanceof Translatable translatable
+                ? Component.translatable(translatable)
+                : Component.text(target.getKey().value());
     }
 
     /**

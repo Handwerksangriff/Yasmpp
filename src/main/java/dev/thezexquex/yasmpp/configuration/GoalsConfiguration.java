@@ -34,6 +34,9 @@ public class GoalsConfiguration {
             "x x < x b x > x x"
     );
 
+    // Targets named in the task of a goal shown in /goals, the rest is summarized with gui.goals.task.more
+    private int taskTargets = 4;
+
     private static Map<String, GoalPath> defaultPaths() {
         var paths = new LinkedHashMap<String, GoalPath>();
         paths.put("mine-stone", new GoalPath("gui.goals.paths.mine-stone", "STONE", List.of(
@@ -93,5 +96,9 @@ public class GoalsConfiguration {
 
     public List<String> pathGuiStructure() {
         return pathGuiStructure;
+    }
+
+    public int taskTargets() {
+        return taskTargets;
     }
 }

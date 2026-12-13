@@ -5,10 +5,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 
-import java.util.HashSet;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Describes which actions count towards a progress, e.g. breaking stone or killing zombies.
@@ -21,11 +23,11 @@ import java.util.Set;
 public record Trigger(TriggerType type, List<String> targets) {
 
     /**
-     * Resolves the targets once, so that matching a single action is a set lookup.
-     * Unknown targets are logged and skipped.
+     * Resolves the targets in the configured order, tags are expanded to their values sorted by key.
+     * Unknown targets are logged and skipped, duplicates are kept once.
      */
-    public TargetMatcher matcher() {
-        var keys = new HashSet<NamespacedKey>();
+    public List<Keyed> resolveTargets() {
+        var resolved = new LinkedHashMap<NamespacedKey, Keyed>();
         for (var target : targets) {
             var isTag = target.startsWith("#");
             var key = NamespacedKey.fromString((isTag ? target.substring(1) : target).toLowerCase());
@@ -43,14 +45,26 @@ public record Trigger(TriggerType type, List<String> targets) {
                     YasmpPlugin.LOGGER.warning("Unknown " + type + " tag '" + target + "'");
                     continue;
                 }
-                tag.getValues().forEach(value -> keys.add(value.getKey()));
-            } else if (type.lookup(key) == null) {
-                YasmpPlugin.LOGGER.warning("Unknown " + type + " target '" + target + "'");
+                tag.getValues().stream()
+                        .sorted(Comparator.comparing(value -> value.getKey().toString()))
+                        .forEach(value -> resolved.putIfAbsent(value.getKey(), value));
             } else {
-                keys.add(key);
+                var value = type.lookup(key);
+                if (value == null) {
+                    YasmpPlugin.LOGGER.warning("Unknown " + type + " target '" + target + "'");
+                } else {
+                    resolved.putIfAbsent(key, value);
+                }
             }
         }
-        return new TargetMatcher(type, Set.copyOf(keys));
+        return List.copyOf(resolved.values());
+    }
+
+    /**
+     * @param resolvedTargets the targets as returned by {@link #resolveTargets()}
+     */
+    public TargetMatcher matcher(List<Keyed> resolvedTargets) {
+        return new TargetMatcher(type, resolvedTargets.stream().map(Keyed::getKey).collect(Collectors.toUnmodifiableSet()));
     }
 
     public record TargetMatcher(TriggerType type, Set<NamespacedKey> keys) {

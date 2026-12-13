@@ -28,11 +28,15 @@ gui:
       name-locked: "<!i><dark_gray>🔒 <step>. <goal>"
       lore:
         - ""
+        - "<!i><gray>Aufgabe: <task>"
+        - ""
         - "<!i><gray>Fortschritt: <yellow><progress><gray>/<yellow><target>"
         - "<!i><bar> <gray>(<yellow><percent>%<gray>)"
         - "<!i><gray>Dein Beitrag: <yellow><contribution>"
         - ""
       lore-locked:
+        - ""
+        - "<!i><gray>Aufgabe: <task>"
         - ""
         - "<!i><red>Gesperrt! <gray>Schließt zuerst <previous> <gray>ab."
         - ""
@@ -53,6 +57,19 @@ gui:
       hostile-mobs: "<red>Nachtschwärmer"
       enderman: "<dark_purple>Endermanjagd"
       zombie-horde: "<dark_green>Zombiehorde"
+    # What players have to do, generated from the trigger of a goal.
+    # Each target is formatted with 'target' (<target> is named in the client's language), the targets are joined with
+    # 'separator' and 'last-separator' and inserted as <targets> into the format of the trigger type (<count>: number of all targets).
+    # Targets beyond taskTargets in goals.yml are left out and summarized with 'more' (<amount>), 'last-separator' is not used then.
+    task:
+      block-break: "<gray>Baut <targets> <gray>ab"
+      entity-kill: "<gray>Tötet <targets>"
+      craft-item: "<gray>Stellt <targets> <gray>her"
+      smelt-item: "<gray>Holt <targets> <gray>aus einem Ofen"
+      target: "<white><target>"
+      separator: "<gray>, "
+      last-separator: "<gray> oder "
+      more: "<gray> und <white><amount> <gray>weitere"
     milestone:
       homes-unlocked: "<green>Homes freischalten"
       home-cooldown-reduced: "<green>/home-Cooldown auf 5 Sekunden"
@@ -390,7 +407,7 @@ event:
     bossbar: "<goal> <gray>(<yellow><progress><gray>/<yellow><target><gray>) <dark_gray>| <gray>Dein Beitrag: <yellow><contribution>"
     progress: "<prefix><gray>Das Gemeinschaftsziel <goal> <gray>ist zu <yellow><percent>% <gray>erreicht! <dark_gray>(<yellow><progress><dark_gray>/<yellow><target><dark_gray>)"
     milestone: "<prefix><green><bold>Gemeinschaftsziel erreicht!</bold> <goal> <green>hat <yellow><target> <green>erreicht!"
-    unlocked: "<prefix><gold><bold>Neues Ziel!</bold> <path> <gray>Schritt <yellow><step><gray>/<yellow><steps><gray>: <goal> <dark_gray>(<yellow><progress><dark_gray>/<yellow><target><dark_gray>)"
+    unlocked: "<prefix><gold><bold>Neues Ziel!</bold> <path> <gray>Schritt <yellow><step><gray>/<yellow><steps><gray>: <goal> <dark_gray>(<yellow><progress><dark_gray>/<yellow><target><dark_gray>)<newline><prefix><gray>Aufgabe: <task>"
     path-completed: "<prefix><gold><bold>Pfad abgeschlossen!</bold> <path> <gold>ist vollständig geschafft!"
     reward:
       homes-unlocked: "<prefix><green>Homes wurden freigeschaltet! Nutze <yellow>/sethome<green>, um dein erstes Home zu setzen."

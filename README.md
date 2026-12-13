@@ -91,7 +91,7 @@
   - **Description:** Toggles a live view of CPU, RAM and TPS in your action bar, updated every second.
 - **`/goals`**
   - **Permission:** `yasmpp.command.goals`
-  - **Description:** Opens an overview of all goal paths, one item per path with a short summary of its steps. Clicking a path shows its steps in a row: completed and current steps with their progress, milestones, your contribution and the top contributors, locked steps with what they need and unlock. Both layouts can be changed with `guiStructure` and `pathGuiStructure` in `goals.yml`.
+  - **Description:** Opens an overview of all goal paths, one item per path with a short summary of its steps. Clicking a path shows its steps in a row, each with what players have to do: completed and current steps with their progress, milestones, your contribution and the top contributors, locked steps with what they need and unlock. Both layouts can be changed with `guiStructure` and `pathGuiStructure` in `goals.yml`.
 - **`/goal <add|set> <goal> <amount>`**, **`/goal <complete|reset> <goal>`**
   - **Permission:** `yasmpp.command.goal.add`, `yasmpp.command.goal.set`, `yasmpp.command.goal.complete`, `yasmpp.command.goal.reset`
   - **Description:** Corrects the progress of a goal (a step of a path, addressed by its id). Reached milestones grant their rewards right away, lowering the progress does not take them back. `add` and `set` are refused for locked steps, `complete` also completes all steps before the goal. `reset` also resets all steps after it and takes back what their rewards unlocked (game settings, recipes), items already delivered to the mailbox stay.
@@ -167,6 +167,7 @@ paths:
   - `ENTITY_KILL`: killing an entity, targets are entity types or entity type tags.
   - `CRAFT_ITEM`: crafting in the inventory or on a crafting table, counted per resulting item (shift-clicks included), targets are items or item tags.
   - `SMELT_ITEM`: taking items out of a furnace, smoker or blast furnace, counted per item, targets are items or item tags. Items taken out by hoppers do not count.
+- What players have to do is shown in `/goals` and in the unlock broadcast, generated from the trigger. Its format is set in `gui.goals.task` of the language file: a format per trigger type with `<targets>`, the format of one target (`<target>`, named in the client's language), the separators between the targets and the summary of the targets left out. `taskTargets` in `goals.yml` sets how many targets are named (default 4). Tags are listed with their single entries.
 - Only players in survival or adventure mode contribute. Blocks placed by players or formed by stone generators do not count.
 - Progress is saved every 30 seconds and on shutdown.
 - Players see a short bossbar while contributing, progress is broadcast at 25, 50 and 75 % of the next milestone. Unlocking a step and completing a path are broadcast as well.
