@@ -5,7 +5,7 @@ gui:
     previous: "<!i><gray>Vorherige Seite"
     next: "<!i><gray>Nächste Seite"
   goals:
-    title: "           <gradient:#18edad:#18edea>Gᴇᴍᴇɪɴsᴄʜᴀꜰᴛsᴢɪᴇʟᴇ"
+    title: "<gold>Gemeinschaftsziele"
     path-title: "<path>"
     back: "<!i><gray>Zurück zur Übersicht"
     path:
