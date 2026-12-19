@@ -26,8 +26,6 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
         super(plugin);
     }
 
-    private PlayerBoundCooldownAction playerBoundCooldownAction = new PlayerBoundCooldownAction(Duration.ofSeconds(10));
-
     @Override
     public void apply(CommandManager<CommandSender> commandManager) {
         commandManager.command(commandManager.commandBuilder("spawn")

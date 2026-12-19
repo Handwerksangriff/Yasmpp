@@ -14,7 +14,7 @@ public class YasmppConfiguration {
     private GeneralSettings general = new GeneralSettings();
     private TeleportSettings teleport = new TeleportSettings();
     private SpawnSettings spawn = new SpawnSettings();
-    private final ChatSettings chat = new ChatSettings();
+    private ChatSettings chat = new ChatSettings();
     private HomeSettings homes = new HomeSettings();
     private SysInfoSettings sysInfo = new SysInfoSettings();
 

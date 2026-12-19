@@ -4,7 +4,7 @@ import dev.thezexquex.yasmpp.configuration.settings.CountDownSettings;
 
 public class CountdownConfiguration {
 
-    private final CountDownSettings countdown = new CountDownSettings();
+    private CountDownSettings countdown = new CountDownSettings();
 
     public CountDownSettings countdown() {
         return countdown;
