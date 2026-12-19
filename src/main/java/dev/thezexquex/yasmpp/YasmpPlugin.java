@@ -19,6 +19,7 @@ import dev.thezexquex.yasmpp.commands.admin.*;
 import dev.thezexquex.yasmpp.configuration.CountdownConfiguration;
 import dev.thezexquex.yasmpp.configuration.GoalsConfiguration;
 import dev.thezexquex.yasmpp.configuration.PortalConfiguration;
+import dev.thezexquex.yasmpp.configuration.SpeakersConfiguration;
 import dev.thezexquex.yasmpp.configuration.YasmppConfiguration;
 import dev.thezexquex.yasmpp.configuration.migrations.V1DatabaseSettingsMigration;
 import dev.thezexquex.yasmpp.configuration.migrations.V2RemovePlanCacheSettingsMigration;
@@ -28,6 +29,7 @@ import dev.thezexquex.yasmpp.data.database.dao.HomeDao;
 import dev.thezexquex.yasmpp.data.database.dao.LocationDao;
 import dev.thezexquex.yasmpp.data.database.dao.MailDao;
 import dev.thezexquex.yasmpp.data.database.dao.ProgressDao;
+import dev.thezexquex.yasmpp.data.database.dao.SpeakerDao;
 import dev.thezexquex.yasmpp.data.service.HomeService;
 import dev.thezexquex.yasmpp.data.service.LocationService;
 import dev.thezexquex.yasmpp.data.service.SmpPlayerService;
@@ -58,6 +60,9 @@ import dev.thezexquex.yasmpp.modules.mobileworkstations.WorkstationInteractListe
 import dev.thezexquex.yasmpp.modules.progression.progress.ProgressService;
 import dev.thezexquex.yasmpp.modules.respawn.RespawnListener;
 import dev.thezexquex.yasmpp.modules.signedit.SignEditListener;
+import dev.thezexquex.yasmpp.modules.speaker.PlaybackService;
+import dev.thezexquex.yasmpp.modules.speaker.SpeakerInteractListener;
+import dev.thezexquex.yasmpp.modules.speaker.SpeakerService;
 import dev.thezexquex.yasmpp.modules.spawnelytra.ElytraManager;
 import dev.thezexquex.yasmpp.placeholder.PlaceholderRegistry;
 import dev.thezexquex.yasmpp.placeholder.YasmppExpansion;
@@ -78,6 +83,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
     private Configurations<CountdownConfiguration> countdownConfiguration;
     private Configurations<PortalConfiguration> portalConfiguration;
     private Configurations<GoalsConfiguration> goalsConfiguration;
+    private Configurations<SpeakersConfiguration> speakersConfiguration;
 
     private PaperMessenger messenger;
     private LocationService locationService;
@@ -87,6 +93,8 @@ public class YasmpPlugin extends PaperAstraPlugin {
     private NetherPortalManager netherPortalManager;
     private GameSettingRegistry gameSettingRegistry;
     private PlaceholderRegistry placeholderRegistry;
+    private SpeakerService speakerService;
+    private PlaybackService playbackService;
 
     @Override
     public void onPluginEnable() {
@@ -102,6 +110,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         registerGameSettings();
         initMail();
         initGoals();
+        initSpeakers();
 
         applyCommands();
         elytraManager = new ElytraManager(this);
@@ -146,10 +155,20 @@ public class YasmpPlugin extends PaperAstraPlugin {
             netherPortalManager.reload();
         }
         serviceRegistry.getRegistered(GoalService.class).ifPresent(GoalService::reload);
+        if (speakerService != null) {
+            speakerService.refreshEntities();
+            playbackService.reload();
+        }
     }
 
     @Override
     public void onPluginDisable() {
+        if (playbackService != null) {
+            playbackService.shutdown();
+        }
+        if (speakerService != null) {
+            speakerService.shutdown();
+        }
         if (netherPortalManager != null) {
             netherPortalManager.onDisable();
         }
@@ -192,6 +211,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         var countdownKey = Key.builder(Path.of("countdowns.yml"), CountdownConfiguration::new).build();
         var portalKey = Key.builder(Path.of("portal.yml"), PortalConfiguration::new).build();
         var goalsKey = Key.builder(Path.of("goals.yml"), GoalsConfiguration::new).build();
+        var speakersKey = Key.builder(Path.of("speakers.yml"), SpeakersConfiguration::new).build();
 
         var basePath = getDataPath();
 
@@ -199,6 +219,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         countdownConfiguration = Configurations.builder(countdownKey, new YamlDataFormat()).setBase(basePath).build();
         portalConfiguration = Configurations.builder(portalKey, new YamlDataFormat()).setBase(basePath).build();
         goalsConfiguration = Configurations.builder(goalsKey, new YamlDataFormat()).setBase(basePath).build();
+        speakersConfiguration = Configurations.builder(speakersKey, new YamlDataFormat()).setBase(basePath).build();
     }
 
     private void applyListeners() {
@@ -295,6 +316,23 @@ public class YasmpPlugin extends PaperAstraPlugin {
 
         serviceRegistry.register(new ProgressService(this, new ProgressDao(queryConfig)));
         serviceRegistry.register(new MailService(new MailDao(queryConfig)));
+        speakerService = new SpeakerService(this, new SpeakerDao(queryConfig));
+    }
+
+    /**
+     * Speakers placed in the world playing playlists of sounds from the resource pack.
+     */
+    private void initSpeakers() {
+        speakerService.load();
+        playbackService = new PlaybackService(this, speakerService);
+        playbackService.start();
+
+        var pluginManager = getServer().getPluginManager();
+        pluginManager.registerEvents(speakerService, this);
+        pluginManager.registerEvents(playbackService, this);
+        pluginManager.registerEvents(new SpeakerInteractListener(this, speakerService, playbackService), this);
+        new SpeakerCommand(this, speakerService, playbackService).apply(commandManager);
+        new PlaylistCommand(this, speakerService, playbackService).apply(commandManager);
     }
 
     public HookRegistry<PaperAstraPlugin, PaperPluginHook> hookRegistry() {
@@ -315,6 +353,10 @@ public class YasmpPlugin extends PaperAstraPlugin {
 
     public Configurations<GoalsConfiguration> goalsConfiguration() {
         return goalsConfiguration;
+    }
+
+    public Configurations<SpeakersConfiguration> speakersConfiguration() {
+        return speakersConfiguration;
     }
 
     public PaperMessenger messenger() {

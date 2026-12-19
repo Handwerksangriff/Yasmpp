@@ -99,8 +99,107 @@ gui:
   mail:
     title: "              <gradient:#f5c542:#f59e42>Pᴏsᴛʙᴏx"
     take-all: "<!i><green>Alles abholen"
+  speaker:
+    title: "<dark_gray>Lautsprecher <gray>#<id>"
+    playlist:
+      name: "<!i><yellow>Playlist: <playlist>"
+      none: "<gray>keine"
+      lore:
+        - "<!i><gray>Status: <state>"
+        - "<!i><gray>Tracks: <yellow><tracks>"
+        - "<!i><gray>Lautstärke: <yellow><volume>"
+        - "<!i><gray>Lautsprecher mit dieser Playlist: <yellow><speakers>"
+        - ""
+        - "<!i><yellow>Klicke, um die Playlist zu ändern"
+      lore-none:
+        - "<!i><yellow>Klicke, um eine Playlist zuzuweisen"
+    state:
+      enabled: "<green>läuft"
+      disabled: "<red>gestoppt"
+    toggle:
+      no-playlist: "<!i><gray>Keine Playlist zugewiesen"
+      enabled:
+        name: "<!i><green>Playlist läuft"
+        lore:
+          - "<!i><gray>Gilt für alle Lautsprecher dieser Playlist"
+          - "<!i><yellow>Klicke zum Stoppen"
+      disabled:
+        name: "<!i><red>Playlist gestoppt"
+        lore:
+          - "<!i><gray>Gilt für alle Lautsprecher dieser Playlist"
+          - "<!i><yellow>Klicke zum Starten"
+    skip:
+      name: "<!i><aqua>Nächster Track"
+      pause: "<gray>Pause"
+      lore:
+        - "<!i><gray>Läuft gerade: <track>"
+        - "<!i><gray>Überspringt nur für dich"
+        - "<!i><yellow>Klicke zum Überspringen"
+      lore-idle:
+        - "<!i><gray>Du hörst diese Playlist gerade nicht"
+    remove:
+      name: "<!i><red>Lautsprecher entfernen"
+      lore:
+        - "<!i><yellow>Shift-Klick zum Entfernen"
+    select:
+      title: "<dark_gray>Playlist wählen"
+      back: "<!i><gray>Zurück"
+      none: "<!i><red>Keine Playlist"
+      entry:
+        name: "<!i><playlist>"
+        lore:
+          - "<!i><gray>ID: <yellow><playlist-id>"
+          - "<!i><gray>Status: <state>"
+          - "<!i><gray>Tracks: <yellow><tracks>"
+          - ""
+          - "<!i><yellow>Klicke zum Zuweisen"
 
 command:
+  speaker:
+    placed: "<prefix><green>Lautsprecher <yellow>#<id> <green>mit Playlist <playlist> <green>aufgestellt"
+    place-failed: "<prefix><red>Der Lautsprecher konnte nicht gespeichert werden"
+    removed: "<prefix><green>Lautsprecher <yellow>#<id> <green>entfernt"
+    none-nearby: "<prefix><red>In deiner Nähe steht kein Lautsprecher"
+    not-found: "<prefix><red>Es gibt keinen Lautsprecher <yellow>#<id>"
+    list-empty: "<prefix><gray>Es stehen keine Lautsprecher"
+    list-header: "<prefix><gray>Lautsprecher (<yellow><count><gray>):"
+    list-entry: "<click:run_command:'/speaker tp <id>'><hover:show_text:'<gray>Klicke zum Teleportieren'><dark_gray>- <yellow>#<id> <dark_gray>| <playlist> <dark_gray>| <gray><world> <x> <y> <z></hover></click>"
+    teleported: "<prefix><green>Du wurdest zu Lautsprecher <yellow>#<id> <green>teleportiert"
+    no-playlist: "<gray>keine Playlist"
+    skipped: "<prefix><green>Track übersprungen"
+    not-listening: "<prefix><red>Du hörst diese Playlist gerade nicht"
+  playlist:
+    not-found: "<prefix><red>Es gibt keine Playlist namens <yellow><playlist-id>"
+    exists: "<prefix><red>Die Playlist <yellow><playlist-id> <red>gibt es schon"
+    invalid-id: "<prefix><red>Playlist-IDs dürfen nur aus <yellow>a-z<red>, <yellow>0-9<red>, <yellow>_ <red>und <yellow>- <red>bestehen"
+    invalid-sound: "<prefix><red><yellow><sound> <red>ist kein gültiger Sound-Key, z. B. <yellow>namespace:music.track"
+    invalid-duration: "<prefix><red><yellow><duration> <red>ist keine gültige Dauer, z. B. <yellow>3m25s<red>, <yellow>90s <red>oder <yellow>90"
+    invalid-index: "<prefix><red>Die Playlist hat nur <yellow><count> <red>Tracks"
+    created: "<prefix><green>Playlist <playlist> <gray>(<playlist-id>) <green>erstellt. Füge Tracks mit <yellow>/playlist addtrack <playlist-id> \\<sound> \\<länge> <green>hinzu"
+    deleted: "<prefix><green>Playlist <playlist> <green>gelöscht. <yellow><speakers> <green>Lautsprecher haben jetzt keine Playlist mehr"
+    list-empty: "<prefix><gray>Es gibt keine Playlists"
+    list-header: "<prefix><gray>Playlists (<yellow><count><gray>):"
+    list-entry: "<click:run_command:'/playlist info <playlist-id>'><hover:show_text:'<gray>Klicke für Details'><dark_gray>- <playlist> <gray>(<playlist-id>) <dark_gray>| <state> <dark_gray>| <yellow><tracks> <gray>Tracks <dark_gray>| <yellow><speakers> <gray>Lautsprecher</hover></click>"
+    info: "<prefix><playlist> <gray>(<playlist-id>) <dark_gray>| <state><newline><gray>Shuffle: <shuffle> <dark_gray>| <gray>Lautstärke: <yellow><volume> <gray>(hörbar bis <yellow><range> <gray>Blöcke)<newline><gray>Startet im Umkreis von <yellow><radius> <gray>Blöcken, Nachlaufzeit <yellow><linger><newline><gray>Pause zwischen Tracks: <yellow><pause-min> <gray>bis <yellow><pause-max><newline><gray>Lautsprecher: <yellow><speakers> <dark_gray>| <gray>Tracks:"
+    no-tracks: "<gray>  Keine Tracks"
+    track-entry: "<gray>  <yellow><index>. <track> <dark_gray>| <gray><sound> <dark_gray>| <gray><length>"
+    track-entry-invalid: "<gray>  <red><index>. <track> <dark_gray>| <gray><sound> <dark_gray>| <gray><length> <red>(ungültig, wird übersprungen)"
+    state-enabled: "<green>läuft"
+    state-disabled: "<red>gestoppt"
+    shuffle-on: "<green>an"
+    shuffle-off: "<red>aus"
+    started: "<prefix><green>Playlist <playlist> <green>läuft wieder"
+    stopped: "<prefix><green>Playlist <playlist> <green>gestoppt, niemand hört sie mehr"
+    track-added: "<prefix><green><track> <gray>(<length>) <green>zu <playlist> <green>hinzugefügt"
+    track-removed: "<prefix><green><track> <green>aus <playlist> <green>entfernt"
+    track-moved: "<prefix><green><track> <green>ist jetzt Track <yellow><index> <green>von <playlist>"
+    name: "<prefix><green>Die Playlist <gray>(<playlist-id>) <green>heißt jetzt <playlist>"
+    shuffle: "<prefix><green>Shuffle von <playlist> <green>ist jetzt <shuffle>"
+    volume: "<prefix><green>Lautstärke von <playlist> <green>ist jetzt <yellow><volume> <gray>(hörbar bis <yellow><range> <gray>Blöcke)"
+    radius: "<prefix><green><playlist> <green>startet jetzt im Umkreis von <yellow><radius> <green>Blöcken"
+    linger: "<prefix><green>Nachlaufzeit von <playlist> <green>ist jetzt <yellow><linger>"
+    pause: "<prefix><green>Pause zwischen den Tracks von <playlist> <green>ist jetzt <yellow><pause-min> <green>bis <yellow><pause-max>"
+    volume-warning: "<prefix><red>Achtung: <playlist> <red>ist bis <yellow><range> <red>Blöcke hörbar, die Sound-Entities sind aber höchstens <yellow><max> <red>Blöcke entfernt. Weiter entfernte Lautsprecher klingen dadurch zu nah. Senke die Lautstärke oder erhöhe soundEntityDistance in speakers.yml"
   goal:
     not-found: "<prefix><red>Es gibt kein Ziel namens <yellow><goal-id>"
     add: "<prefix><green>Der Fortschritt von <goal> <green>steht jetzt bei <yellow><progress><green>/<yellow><target>"
