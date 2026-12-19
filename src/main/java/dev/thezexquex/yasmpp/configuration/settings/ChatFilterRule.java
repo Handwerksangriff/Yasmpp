@@ -1,5 +1,6 @@
 package dev.thezexquex.yasmpp.configuration.settings;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.thezexquex.yasmpp.modules.chat.method.FilterMethod;
@@ -13,7 +14,7 @@ public class ChatFilterRule {
 
     @JsonCreator
     public ChatFilterRule(
-            @JsonProperty("regex") String regex,
+            @JsonProperty("pattern") @JsonAlias("regex") String regex,
             @JsonProperty("type") Type type,
             @JsonProperty("method") FilterMethod method
     ) {

@@ -1,5 +1,7 @@
 package dev.thezexquex.yasmpp.modules.chat.method;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 
 import java.util.regex.Pattern;
@@ -8,8 +10,9 @@ import java.util.regex.Pattern;
 public class ReplaceMethod implements FilterMethod {
     private final String type = "replace";
     private String replacement = "";
-
-    public ReplaceMethod(String replacement) {
+    
+    @JsonCreator
+    public ReplaceMethod(@JsonProperty("replacement") String replacement) {
         this.replacement = replacement;
     }
 
