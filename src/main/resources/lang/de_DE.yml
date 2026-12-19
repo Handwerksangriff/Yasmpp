@@ -51,18 +51,26 @@ gui:
       mine-stone: "<gray>Steinbruch"
       kill-zombies: "<dark_green>Zombiejagd"
       monster-hunter: "<red>Monsterjäger"
+      quarry: "<gray>Steinbruch"
+      lumberjack: "<gold>Holzfäller"
+      green-thumb: "<green>Grüner Daumen"
     name:
       mine-stone: "<gray>Steinbruch"
       kill-zombies: "<dark_green>Zombiejagd"
       hostile-mobs: "<red>Nachtschwärmer"
       enderman: "<dark_purple>Endermanjagd"
       zombie-horde: "<dark_green>Zombiehorde"
+      quarry: "<gray>Steinbruch"
+      lumberjack: "<gold>Holzfäller"
+      crop-harvest: "<green>Ackerbau"
+      plant-harvest: "<green>Plantagen"
     # What players have to do, generated from the trigger of a goal.
     # Each target is formatted with 'target' (<target> is named in the client's language), the targets are joined with
     # 'separator' and 'last-separator' and inserted as <targets> into the format of the trigger type (<count>: number of all targets).
     # Targets beyond taskTargets in goals.yml are left out and summarized with 'more' (<amount>), 'last-separator' is not used then.
     task:
       block-break: "<gray>Baut <targets> <gray>ab"
+      harvest: "<gray>Erntet <targets>"
       entity-kill: "<gray>Tötet <targets>"
       craft-item: "<gray>Stellt <targets> <gray>her"
       smelt-item: "<gray>Holt <targets> <gray>aus einem Ofen"
@@ -76,23 +84,21 @@ gui:
       night-vision-potions: "<green>Nachtsicht-Tränke beim Postboten"
       next-step: "<green>Nächsten Schritt freischalten"
       leather-recipe: "<green>Leder aus Verrottetem Fleisch im Ofen"
+      spawn-unlocked: "<green>/spawn freischalten <gray>(20 Sekunden Cooldown)"
+      spawn-cooldown-10: "<green>/spawn-Cooldown auf 10 Sekunden"
+      spawn-cooldown-3: "<green>/spawn-Cooldown auf 3 Sekunden"
+      border-1000: "<green>Worldborder auf 1.000 Blöcke"
+      border-5000: "<green>Worldborder auf 5.000 Blöcke"
+      border-10000: "<green>Worldborder auf 10.000 Blöcke"
+      home-unlocked: "<green>/home freischalten <gray>(20 Sekunden Cooldown)"
+      home-limit-2: "<green>Home-Limit auf 2"
+      home-limit-3: "<green>Home-Limit auf 3"
+      home-cooldown-15: "<green>/home-Cooldown auf 15 Sekunden"
+      home-cooldown-10: "<green>/home-Cooldown auf 10 Sekunden"
+      home-cooldown-5: "<green>/home-Cooldown auf 5 Sekunden"
   mail:
     title: "              <gradient:#f5c542:#f59e42>Pᴏsᴛʙᴏx"
     take-all: "<!i><green>Alles abholen"
-  homeslotshop:
-    title: "              <gradient:#00bbff:#0055ff:#00bbff>Hᴏᴍᴇ Sʜᴏᴘ"
-    item:
-      locked-name: "<!i><red>Noch nicht Freigeschaltet"
-      locked-lore:
-        - ""
-        - "<!i><gray>Dieser Slot kostet <yellow><amount> <gray>x <yellow><material>"
-        - ""
-        - "<!i><gray>Klicke um ihn freizuschalten, während du"
-        - "<!i><gray>genügend Währung im Inventar hast"
-      unlocked-name: "<!i><green>Freigeschaltet"
-      unlocked-lore:
-        - ""
-        - "<!i><gray>Dieser Slot ist bereits freigeschaltet!"
 
 command:
   goal:
@@ -105,11 +111,6 @@ command:
   post:
     empty: "<prefix><gray>Der Postbote hat gerade keine Post für dich."
     inventory-full: "<prefix><red>Dein Inventar ist voll! Der Rest bleibt in deiner Postbox."
-  homeslot:
-    error: "<prefix><red>Es ist ein Fehler aufgetreten. Bitte melde das der Projektleitung!"
-    not-enough-currency: "<prefix><red>Du hast nicht genügend <yellow><material></yellow>. Du hast <yellow><has> <red>von <yellow><needs>"
-    out-of-order: "<prefix><red>Du must erst die Slots davor freischalten!"
-    success: "<prefix><green>Du hast einen neuen Homeslot freiigechaltet und hast nun <yellow><total>"
   home:
     success: "<prefix><green>Du wurdest zu <yellow><home-name> <green>teleportiert!"
     locked: "<prefix><red>Homes sind noch gesperrt! Schaltet sie gemeinsam über ein Gemeinschaftsziel frei."
@@ -117,7 +118,7 @@ command:
   sethome:
     success: "<prefix><green>Du hast ein Home gesetzt: <yellow><home-name>"
     error: "<prefix><red>Das Home konnte nicht gesetzt werden"
-    max-homes-reached: "<prefix><red>Du hast deine maximalen Homes erreicht!"
+    max-homes-reached: "<prefix><red>Du hast bereits <yellow><max-homes> <red>Homes gesetzt! Schaltet gemeinsam über Gemeinschaftsziele weitere frei."
     already-exists: "<prefix><red>Ein Home namens <yellow><home-name> <red>existiert bereits"
     tztz: "<prefix><red>Sooo nicht! 😡"
   delhome:
@@ -135,6 +136,7 @@ command:
   spawn:
     success: "<prefix><green>Du wurdest zum Spawn teleportiert</green>"
     no-spawn: "<prefix><red>Kein Spawn gesetzt!</red>"
+    locked: "<prefix><red>/spawn ist noch gesperrt! Schaltet ihn gemeinsam über ein Gemeinschaftsziel frei."
 
   settings:
     not-found: "<prefix><red>Einstellung <yellow><setting> <red>nicht gefunden!"
@@ -414,6 +416,18 @@ event:
       home-cooldown-reduced: "<prefix><green>Der Cooldown von <yellow>/home <green>wurde verringert!"
       night-vision-potions: "<prefix><green>Jeder bekommt Nachtsicht-Tränke!"
       leather-recipe: "<prefix><green>Verrottetes Fleisch kann ab jetzt im Ofen zu <yellow>Leder <green>gebrannt werden!"
+      spawn-unlocked: "<prefix><green><yellow>/spawn</yellow> wurde freigeschaltet! Der Teleport dauert <yellow>20 Sekunden</yellow>."
+      spawn-cooldown-10: "<prefix><green>Der Cooldown von <yellow>/spawn</yellow> wurde auf <yellow>10 Sekunden</yellow> verringert!"
+      spawn-cooldown-3: "<prefix><green>Der Cooldown von <yellow>/spawn</yellow> wurde auf <yellow>3 Sekunden</yellow> verringert!"
+      border-1000: "<prefix><green>Die Worldborder wächst auf <yellow>1.000 Blöcke</yellow>! Ein neuer Berg mit Minen und Erzen wartet auf euch."
+      border-5000: "<prefix><green>Die Worldborder wächst auf <yellow>5.000 Blöcke</yellow>!"
+      border-10000: "<prefix><green>Die Worldborder wächst auf <yellow>10.000 Blöcke</yellow>!"
+      home-unlocked: "<prefix><green>Homes wurden freigeschaltet! Nutze <yellow>/sethome<green>, um dein erstes Home zu setzen. Der Teleport dauert <yellow>20 Sekunden</yellow>."
+      home-limit-2: "<prefix><green>Jeder kann jetzt <yellow>2 Homes</yellow> setzen!"
+      home-limit-3: "<prefix><green>Jeder kann jetzt <yellow>3 Homes</yellow> setzen!"
+      home-cooldown-15: "<prefix><green>Der Cooldown von <yellow>/home</yellow> wurde auf <yellow>15 Sekunden</yellow> verringert!"
+      home-cooldown-10: "<prefix><green>Der Cooldown von <yellow>/home</yellow> wurde auf <yellow>10 Sekunden</yellow> verringert!"
+      home-cooldown-5: "<prefix><green>Der Cooldown von <yellow>/home</yellow> wurde auf <yellow>5 Sekunden</yellow> verringert!"
   mail:
     delivered: "<prefix><gold>Der Postbote am Spawn hat neue Post für alle! <gray>Hol sie dir mit <yellow>/post <gray>ab."
     waiting: "<prefix><gold>Der Postbote am Spawn hat Post für dich! <gray>Hol sie dir mit <yellow>/post <gray>ab."

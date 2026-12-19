@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 public class SmpPlayer {
     private final UUID uuid;
     private final Map<String, Home> homeCache;
-    private int maxHomeSlots;
     private final HomeService homeService;
     private boolean isCurrentlyInTeleport;
 
@@ -48,10 +47,6 @@ public class SmpPlayer {
         );
     }
 
-    public void loadHomeSlots() {
-        homeService.getHomeSlots(uuid).whenComplete((homeSlots, throwable) -> maxHomeSlots(homeSlots));
-    }
-
     public boolean hasHomeWithName(String id) {
         return homeCache.containsKey(id);
     }
@@ -70,13 +65,5 @@ public class SmpPlayer {
 
     public void currentlyInTeleport(boolean currentlyInTeleport) {
         isCurrentlyInTeleport = currentlyInTeleport;
-    }
-
-    public int maxHomeSlots() {
-        return maxHomeSlots;
-    }
-
-    public void maxHomeSlots(int maxHomeSlots) {
-        this.maxHomeSlots = maxHomeSlots;
     }
 }

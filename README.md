@@ -17,7 +17,7 @@
 - Spawn-Elytra (Works in a configurable radius around the spawn)
 - Playtime statistics powered by [PlayerAnalytics](https://github.com/UnknownCityMC/PlayerAnalytics)
 - Lock the Nether by requiring your players to complete a Nether portal holgram that can be fully customized and positioned where you want
-- Player homes with the option to buy more homes via the home shop
+- Player homes with a server-wide home limit that global goals can raise
 - Global goal paths all players work on together (e.g. mine 100.000 stone, then kill 50 Endermen) that unlock features like homes, recipes or item drops at the spawn mailbox
 - Open every crafting table (Craftingtable, Smithingtable,and Ender-Chest and so on and so on) without placing (Sneak + right click)
 - Disable explosion block damage for Creepers and/or TNT. It's your choice!
@@ -34,7 +34,7 @@
 
 - **`/spawn`**
   - **Permission:** `yasmpp.command.spawn`
-  - **Description:** Teleports you to the spawn location.
+  - **Description:** Teleports you to the spawn location with a cooldown countdown (`spawn-cooldown` game setting). Locked until the `spawn-enabled` game setting is set, usually by a global goal.
 - **`/setspawn`**
   - **Permission:** `yasmpp.command.setspawn`
   - **Description:** Sets your current location as the server spawn location.
@@ -43,22 +43,19 @@
   - **Description:** Teleports you to a saved home location with a cooldown countdown (`home-cooldown` game setting). All home commands are locked until the `homes-enabled` game setting is set, usually by a global goal.
 - **`/sethome <homeName> [--override|-o]`**
   - **Permission:** `yasmpp.command.sethome`
-  - **Description:** Sets a new home at your current location (or overwrites an existing one if the override flag is used), up to your unlocked home slot limit.
+  - **Description:** Sets a new home at your current location (or overwrites an existing one if the override flag is used), up to the home limit every player has (`home-limit` game setting, 1 by default).
 - **`/delhome <homeName>`**
   - **Permission:** `yasmpp.command.delhome`
   - **Description:** Deletes a saved home location.
 - **`/homes`**
   - **Permission:** `yasmpp.command.homes`
   - **Description:** Lists all your saved home locations.
-- **`/homeshop`**
-  - **Permission:** `yasmpp.command.homeshop`
-  - **Description:** Opens the interactive GUI shop to purchase additional home slots.
 - **`/gamesettings <setting> [value]`**
   - **Permission:** `yasmpp.command.gamesettings`
   - **Description:** Displays the current value or updates a plugin game setting (e.g. portal locks, explosion damage, spawn elytra, teleport cooldowns).
 - **`/game <start|reset> [--hard]`**
   - **Permission:** `yasmpp.command.game.start`, `yasmpp.command.game.reset`
-  - **Description:** Starts the game with a countdown, teleports players to spawn, and resizes the world border. Or resets the game back to lobby settings (with `--hard` clearing player inventories, Ender Chests, advancements, and recipes, resetting all global goals and restoring the defaults of every game setting a goal rewards).
+  - **Description:** Starts the game with a countdown, teleports players to spawn, and resizes the world border to `borderDiameterGamePhase`, or to the `border-diameter` game setting once a goal unlocked a larger border. Or resets the game back to lobby settings (with `--hard` clearing player inventories, Ender Chests, advancements, and recipes, resetting all global goals and restoring the defaults of every game setting a goal rewards).
 - **`/gamemode <gamemode> [player]`** (Alias: `/gm`)
   - **Permission:** `yasmpp.command.gamemode`
   - **Description:** Changes the game mode (survival, creative, adventure, spectator) for yourself or a specified player.
@@ -116,7 +113,7 @@ paths:
       displayName: "gui.goals.name.hostile-mobs"
       icon: "SKELETON_SKULL"          # optional, the path's icon if not set
       trigger:
-        type: "ENTITY_KILL"           # BLOCK_BREAK, ENTITY_KILL, CRAFT_ITEM or SMELT_ITEM
+        type: "ENTITY_KILL"           # BLOCK_BREAK, HARVEST, ENTITY_KILL, CRAFT_ITEM or SMELT_ITEM
         targets:                      # block / item / entity keys or tags prefixed with #, e.g. "#minecraft:logs"
         - "minecraft:zombie"
         - "minecraft:skeleton"
@@ -164,11 +161,13 @@ paths:
 
 - Trigger types:
   - `BLOCK_BREAK`: breaking a block, targets are blocks, block tags or item tags.
+  - `HARVEST`: harvesting a plant by breaking it, targets are blocks, block tags or item tags. Crops and other blocks with an age (wheat, carrots, potatoes, beetroots, cocoa, nether wart, ...) count only when fully grown. Sugar cane, cactus and bamboo count with every block of the stalk that breaks along, except blocks placed by players. Other blocks such as pumpkins and melons count unless they were placed by players.
   - `ENTITY_KILL`: killing an entity, targets are entity types or entity type tags.
   - `CRAFT_ITEM`: crafting in the inventory or on a crafting table, counted per resulting item (shift-clicks included), targets are items or item tags.
   - `SMELT_ITEM`: taking items out of a furnace, smoker or blast furnace, counted per item, targets are items or item tags. Items taken out by hoppers do not count.
 - What players have to do is shown in `/goals` and in the unlock broadcast, generated from the trigger. Its format is set in `gui.goals.task` of the language file: a format per trigger type with `<targets>`, the format of one target (`<target>`, named in the client's language), the separators between the targets and the summary of the targets left out. `taskTargets` in `goals.yml` sets how many targets are named (default 4). Tags are listed with their single entries.
 - Only players in survival or adventure mode contribute. Blocks placed by players or formed by stone generators do not count.
+- Game settings that goals usually unlock: `homes-enabled`, `home-cooldown`, `home-limit`, `spawn-enabled`, `spawn-cooldown` and `border-diameter` (the world border diameter during the game, it grows over 30 seconds; `0` keeps `borderDiameterGamePhase` from `config.yml`). Taking a reward back restores the setting's default.
 - Progress is saved every 30 seconds and on shutdown.
 - Players see a short bossbar while contributing, progress is broadcast at 25, 50 and 75 % of the next milestone. Unlocking a step and completing a path are broadcast as well.
 - Items of `item` rewards are delivered once for the whole server: every player can take them once with `/post`, players who join for the first time later included. Players are reminded on join if their mailbox is not empty. `/game reset --hard` empties all mailboxes.

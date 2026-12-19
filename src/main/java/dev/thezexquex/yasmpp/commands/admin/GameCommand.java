@@ -6,6 +6,7 @@ import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.commands.util.CountDownMessenger;
 import dev.thezexquex.yasmpp.configuration.settings.CountDownEntry;
 import dev.thezexquex.yasmpp.data.adapter.LocationAdapter;
+import dev.thezexquex.yasmpp.modules.border.GameBorder;
 import dev.thezexquex.yasmpp.modules.goals.GoalService;
 import dev.thezexquex.yasmpp.modules.mail.MailService;
 import dev.thezexquex.yasmpp.util.PlayerProgressUtil;
@@ -91,17 +92,7 @@ public class GameCommand extends PaperCommand<YasmpPlugin> {
 
             var loc = LocationAdapter.adapt(spawnLocation.get().worldLocation(), plugin.getServer());
 
-            var worldBorder = loc.getWorld().getWorldBorder();
-
-            var borderDiameterInGame = plugin.configuration()
-                    .main().general().border().borderDiameterGamePhase();
-
-            if (borderDiameterInGame == -1) {
-                worldBorder.reset();
-                worldBorder.setCenter(loc);
-            } else {
-                worldBorder.setSize(borderDiameterInGame);
-            }
+            GameBorder.applyGameStart(plugin, loc);
             plugin.getServer().getOnlinePlayers().forEach(player -> {
                 player.teleportAsync(loc);
             });

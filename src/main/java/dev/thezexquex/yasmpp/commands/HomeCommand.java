@@ -8,14 +8,12 @@ import dev.thezexquex.yasmpp.configuration.settings.CountDownEntry;
 import dev.thezexquex.yasmpp.data.adapter.LocationAdapter;
 import dev.thezexquex.yasmpp.data.entity.Home;
 import dev.thezexquex.yasmpp.data.entity.SmpPlayer;
-import dev.thezexquex.yasmpp.homes.gui.HomeSlotShop;
 import dev.thezexquex.yasmpp.util.timer.aborttrigger.MovementAbortTrigger;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.checkerframework.checker.nullness.qual.NonNull;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.suggestion.Suggestion;
@@ -61,12 +59,6 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
                 .senderType(Player.class)
                 .handler(this::handleHomes)
         );
-
-        commandManager.command(commandManager.commandBuilder("homeshop")
-                .permission("yasmpp.command.homeshop")
-                .senderType(Player.class)
-                .handler(this::handleHomeShop)
-        );
     }
 
     /**
@@ -80,14 +72,6 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
         }
         plugin.messenger().sendMessage(player, NodePath.path("command", "home", "locked"));
         return true;
-    }
-
-    private void handleHomeShop(@NonNull CommandContext<Player> context) {
-        var sender = context.sender();
-        if (isLocked(sender)) {
-            return;
-        }
-        HomeSlotShop.open(sender, plugin);
     }
 
     private void handleHomes(CommandContext<Player> context) {
@@ -155,26 +139,27 @@ public class HomeCommand extends PaperCommand<YasmpPlugin> {
                 );
             } else if ((smpPlayer.hasHomeWithName(homeName) && contex.flags().hasFlag("override")) ||
                     (!smpPlayer.hasHomeWithName(homeName) && !contex.flags().hasFlag("override"))) {
-                plugin.homeService().getHomeSlots(player.getUniqueId()).thenAccept(homeSlots -> {
-                    var currHomes = smpPlayer.getHomes().size();
+                // The same for every player, raised by global goals
+                var maxHomes = plugin.configuration().main().homes().limit();
+                var currHomes = smpPlayer.getHomes().size();
 
-                    if (homeSlots == -1 || homeSlots > currHomes || contex.flags().hasFlag("override")) {
-                        smpPlayer.createOrUpdateHome(homeName, player.getLocation());
-                        plugin.messenger().sendMessage(player,
-                                NodePath.path("command", "sethome", "success"),
-                                Placeholder.parsed("home-name", homeName),
-                                Placeholder.parsed("curr-homes", String.valueOf(currHomes + 1)),
-                                Placeholder.parsed("max-homes", String.valueOf(homeSlots))
-                        );
-                    } else {
-                        plugin.messenger().sendMessage(player,
-                                NodePath.path("command", "sethome", "max-homes-reached"),
-                                Placeholder.parsed("home-name", homeName),
-                                Placeholder.parsed("curr-homes", String.valueOf(currHomes)),
-                                Placeholder.parsed("max-homes", String.valueOf(homeSlots))
-                        );
-                    }
-                });
+                // Overriding an existing home does not need a free slot
+                if (contex.flags().hasFlag("override") || currHomes < maxHomes) {
+                    smpPlayer.createOrUpdateHome(homeName, player.getLocation());
+                    plugin.messenger().sendMessage(player,
+                            NodePath.path("command", "sethome", "success"),
+                            Placeholder.parsed("home-name", homeName),
+                            Placeholder.parsed("curr-homes", String.valueOf(smpPlayer.getHomes().size())),
+                            Placeholder.parsed("max-homes", String.valueOf(maxHomes))
+                    );
+                } else {
+                    plugin.messenger().sendMessage(player,
+                            NodePath.path("command", "sethome", "max-homes-reached"),
+                            Placeholder.parsed("home-name", homeName),
+                            Placeholder.parsed("curr-homes", String.valueOf(currHomes)),
+                            Placeholder.parsed("max-homes", String.valueOf(maxHomes))
+                    );
+                }
             } else {
                 plugin.messenger().sendMessage(player,
                         NodePath.path("command", "sethome", "tztz"),

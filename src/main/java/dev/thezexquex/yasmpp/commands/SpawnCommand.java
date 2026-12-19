@@ -40,6 +40,11 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
     private void handleSpawn(CommandContext<Player> commandSenderCommandContext) {
         Bukkit.getServer().getScheduler().runTask(plugin, () -> {
             var player = commandSenderCommandContext.sender();
+            // Unlocked by a global goal
+            if (!plugin.configuration().main().spawn().enabled()) {
+                plugin.messenger().sendMessage(player, NodePath.path("command", "spawn", "locked"));
+                return;
+            }
 
             plugin.smpPlayerService().get(player).ifPresentOrElse(smpPlayer -> {
                 if (smpPlayer.isCurrentlyInTeleport()) {
@@ -68,7 +73,7 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
     }
 
     private void startSpawnTeleport(SmpPlayer player, NamedPosition namedPosition) {
-        var countDownInSec = plugin.configuration().main().teleport().teleportCoolDownInSeconds();
+        var countDownInSec = plugin.configuration().main().spawn().teleportCoolDownInSeconds();
         var countDownSettings = plugin.countdownConfiguration().main().countdown().teleport();
 
         if (plugin.configuration().main().teleport().permissionBypassesCoolDown()

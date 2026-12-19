@@ -23,8 +23,8 @@ import dev.thezexquex.yasmpp.configuration.YasmppConfiguration;
 import dev.thezexquex.yasmpp.configuration.migrations.V1DatabaseSettingsMigration;
 import dev.thezexquex.yasmpp.configuration.migrations.V2RemovePlanCacheSettingsMigration;
 import dev.thezexquex.yasmpp.configuration.migrations.V3PortalStateIndicesMigration;
+import dev.thezexquex.yasmpp.configuration.migrations.V4SpawnSettingsAndHomeLimitMigration;
 import dev.thezexquex.yasmpp.data.database.dao.HomeDao;
-import dev.thezexquex.yasmpp.data.database.dao.HomeSlotDao;
 import dev.thezexquex.yasmpp.data.database.dao.LocationDao;
 import dev.thezexquex.yasmpp.data.database.dao.MailDao;
 import dev.thezexquex.yasmpp.data.database.dao.ProgressDao;
@@ -36,6 +36,7 @@ import dev.thezexquex.yasmpp.gamesettings.GameSettingRegistry;
 import dev.thezexquex.yasmpp.gamesettings.IntegerGameSetting;
 import dev.thezexquex.yasmpp.hooks.PlanHook;
 import dev.thezexquex.yasmpp.modules.blockdamage.ExplosionBlockDamageListener;
+import dev.thezexquex.yasmpp.modules.border.GameBorder;
 import dev.thezexquex.yasmpp.modules.chat.ChatListener;
 import dev.thezexquex.yasmpp.modules.goals.GoalListener;
 import dev.thezexquex.yasmpp.modules.goals.GoalPlaceholders;
@@ -126,10 +127,16 @@ public class YasmpPlugin extends PaperAstraPlugin {
         gameSettingRegistry.register(new IntegerGameSetting("elytra-max-boosts", "Max boosts for elytra at spawn", () -> mainConfiguration.main().general().spawnElytra().maxBoosts(), (val) -> mainConfiguration.main().general().spawnElytra().setMaxBoosts(val), () -> defaults.general().spawnElytra().maxBoosts()));
         gameSettingRegistry.register(new IntegerGameSetting("elytra-radius", "Radius for elytra boosts at spawn", () -> mainConfiguration.main().general().spawnElytra().radius(), (val) -> mainConfiguration.main().general().spawnElytra().setRadius(val), () -> defaults.general().spawnElytra().radius()));
         gameSettingRegistry.register(new BooleanGameSetting("tp-cancel-on-move", "Cancel teleport on move", () -> mainConfiguration.main().teleport().cancelOnMove(), (val) -> mainConfiguration.main().teleport().setCancelOnMove(val), () -> defaults.teleport().cancelOnMove()));
-        gameSettingRegistry.register(new IntegerGameSetting("tp-cooldown", "Teleport cooldown", () -> mainConfiguration.main().teleport().teleportCoolDownInSeconds(), (val) -> mainConfiguration.main().teleport().setTeleportCoolDownInSeconds(val), () -> defaults.teleport().teleportCoolDownInSeconds()));
         gameSettingRegistry.register(new BooleanGameSetting("tp-bypassed-by-permission", "Permission bypasses teleport cooldown", () -> mainConfiguration.main().teleport().permissionBypassesCoolDown(), (val) -> mainConfiguration.main().teleport().setPermissionBypassesCoolDown(val), () -> defaults.teleport().permissionBypassesCoolDown()));
         gameSettingRegistry.register(new BooleanGameSetting("homes-enabled", "Homes are unlocked", () -> mainConfiguration.main().homes().enabled(), (val) -> mainConfiguration.main().homes().setEnabled(val), () -> defaults.homes().enabled()));
         gameSettingRegistry.register(new IntegerGameSetting("home-cooldown", "Home teleport cooldown", () -> mainConfiguration.main().homes().teleportCoolDownInSeconds(), (val) -> mainConfiguration.main().homes().setTeleportCoolDownInSeconds(val), () -> defaults.homes().teleportCoolDownInSeconds()));
+        gameSettingRegistry.register(new IntegerGameSetting("home-limit", "Homes every player can set", () -> mainConfiguration.main().homes().limit(), (val) -> mainConfiguration.main().homes().setLimit(val), () -> defaults.homes().limit()));
+        gameSettingRegistry.register(new BooleanGameSetting("spawn-enabled", "/spawn is unlocked", () -> mainConfiguration.main().spawn().enabled(), (val) -> mainConfiguration.main().spawn().setEnabled(val), () -> defaults.spawn().enabled()));
+        gameSettingRegistry.register(new IntegerGameSetting("spawn-cooldown", "Spawn teleport cooldown", () -> mainConfiguration.main().spawn().teleportCoolDownInSeconds(), (val) -> mainConfiguration.main().spawn().setTeleportCoolDownInSeconds(val), () -> defaults.spawn().teleportCoolDownInSeconds()));
+        gameSettingRegistry.register(new IntegerGameSetting("border-diameter", "World border diameter unlocked during the game, 0 for the start diameter", () -> mainConfiguration.main().general().border().borderDiameterUnlocked(), (val) -> {
+            mainConfiguration.main().general().border().setBorderDiameterUnlocked(val);
+            GameBorder.resizeDuringGame(this);
+        }, () -> defaults.general().border().borderDiameterUnlocked()));
     }
 
     @Override
@@ -175,7 +182,8 @@ public class YasmpPlugin extends PaperAstraPlugin {
         var migrator = ConfigMigrator.builder(getDataPath(), getLogger()).migrations(
                 new V1DatabaseSettingsMigration(),
                 new V2RemovePlanCacheSettingsMigration(),
-                new V3PortalStateIndicesMigration()
+                new V3PortalStateIndicesMigration(),
+                new V4SpawnSettingsAndHomeLimitMigration()
         ).build();
 
         migrator.migrate();
@@ -282,9 +290,8 @@ public class YasmpPlugin extends PaperAstraPlugin {
         locationService.loadLocations();
 
         var homeDao = new HomeDao(queryConfig);
-        var homeSlotDao = new HomeSlotDao(queryConfig);
         smpPlayerService = new SmpPlayerService(this);
-        homeService = new HomeService(homeDao, homeSlotDao, smpPlayerService);
+        homeService = new HomeService(homeDao);
 
         serviceRegistry.register(new ProgressService(this, new ProgressDao(queryConfig)));
         serviceRegistry.register(new MailService(new MailDao(queryConfig)));

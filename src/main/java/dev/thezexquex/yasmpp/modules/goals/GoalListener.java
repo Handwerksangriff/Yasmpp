@@ -3,6 +3,9 @@ package dev.thezexquex.yasmpp.modules.goals;
 import dev.thezexquex.yasmpp.modules.progression.trigger.TriggerType;
 import org.bukkit.GameMode;
 import org.bukkit.Statistic;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Ageable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -23,14 +26,43 @@ public class GoalListener implements Listener {
     public void onBlockBreak(BlockBreakEvent event) {
         var block = event.getBlock();
         // Consumed in every game mode, otherwise the mark would stay at an empty position
-        if (placedBlockTracker.consume(block)) {
-            return;
-        }
+        var placed = placedBlockTracker.consume(block);
+        var harvested = harvested(block, placed);
         var player = event.getPlayer();
         if (player.getGameMode() == GameMode.CREATIVE) {
             return;
         }
-        goalService.contribute(player, TriggerType.BLOCK_BREAK, block.getType());
+        if (!placed) {
+            goalService.contribute(player, TriggerType.BLOCK_BREAK, block.getType());
+        }
+        goalService.contribute(player, TriggerType.HARVEST, block.getType(), harvested);
+    }
+
+    /**
+     * Must be called while the block and the stalk above it are still there. Consumes the marks of the stalk blocks above,
+     * since they break without an event of their own.
+     *
+     * @param placed whether the block was placed by a player
+     * @return how many plants breaking the block harvests, see {@link Harvest}
+     */
+    private int harvested(Block block, boolean placed) {
+        var type = block.getType();
+        if (!goalService.tracks(TriggerType.HARVEST, type)) {
+            return 0;
+        }
+        if (Harvest.isStalk(type)) {
+            var count = placed ? 0 : 1;
+            for (var above = block.getRelative(BlockFace.UP); above.getType() == type; above = above.getRelative(BlockFace.UP)) {
+                if (!placedBlockTracker.consume(above)) {
+                    count++;
+                }
+            }
+            return count;
+        }
+        if (block.getBlockData() instanceof Ageable ageable) {
+            return ageable.getAge() == ageable.getMaximumAge() ? 1 : 0;
+        }
+        return placed ? 0 : 1;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

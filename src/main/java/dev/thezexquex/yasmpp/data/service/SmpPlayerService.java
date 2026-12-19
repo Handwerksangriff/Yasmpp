@@ -22,7 +22,6 @@ public class SmpPlayerService {
                 uuid -> new SmpPlayer(player.getUniqueId(), plugin.homeService())
         );
 
-        smpPlayer.loadHomeSlots();
         smpPlayer.loadHomes();
 
         return smpPlayer;

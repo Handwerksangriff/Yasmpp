@@ -21,6 +21,10 @@ public enum TriggerType {
      */
     BLOCK_BREAK(List.of(Tag.REGISTRY_BLOCKS, Tag.REGISTRY_ITEMS), Material.class, Registry.MATERIAL::get),
     /**
+     * Harvesting a plant by breaking it, see {@link dev.thezexquex.yasmpp.modules.goals.Harvest} for what counts.
+     */
+    HARVEST(List.of(Tag.REGISTRY_BLOCKS, Tag.REGISTRY_ITEMS), Material.class, Registry.MATERIAL::get),
+    /**
      * Killing an entity.
      */
     ENTITY_KILL(List.of(Tag.REGISTRY_ENTITY_TYPES), EntityType.class, Registry.ENTITY_TYPE::get),

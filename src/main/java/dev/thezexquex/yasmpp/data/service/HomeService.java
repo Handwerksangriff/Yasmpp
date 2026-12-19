@@ -3,7 +3,6 @@ package dev.thezexquex.yasmpp.data.service;
 import dev.thezexquex.yasmpp.YasmpPlugin;
 import dev.thezexquex.yasmpp.data.adapter.LocationAdapter;
 import dev.thezexquex.yasmpp.data.database.dao.HomeDao;
-import dev.thezexquex.yasmpp.data.database.dao.HomeSlotDao;
 import dev.thezexquex.yasmpp.data.entity.Home;
 import org.bukkit.Location;
 
@@ -15,13 +14,9 @@ import java.util.logging.Level;
 
 public class HomeService {
     private final HomeDao homeDao;
-    private final HomeSlotDao homeSlotDao;
-    private final SmpPlayerService smpPlayerService;
 
-    public HomeService(HomeDao homeDao, HomeSlotDao homeSlotDao, SmpPlayerService smpPlayerService) {
+    public HomeService(HomeDao homeDao) {
         this.homeDao = homeDao;
-        this.homeSlotDao = homeSlotDao;
-        this.smpPlayerService = smpPlayerService;
     }
 
     public CompletableFuture<Optional<Home>> getHome(UUID playerId, String id) {
@@ -55,23 +50,6 @@ public class HomeService {
                 .exceptionally(throwable -> {
                     YasmpPlugin.LOGGER.log(Level.SEVERE, "Failed to load homes ", throwable);
                     return List.of();
-                });
-    }
-
-    public CompletableFuture<Boolean> incrementHomeSlots(UUID playerId, int additionalSlots) {
-        smpPlayerService.get(playerId).ifPresent(smpPlayer -> smpPlayer.maxHomeSlots(smpPlayer.maxHomeSlots() + additionalSlots));
-        return CompletableFuture.supplyAsync(() -> homeSlotDao.incrementHomeSlot(playerId, additionalSlots))
-                .exceptionally(throwable -> {
-                    YasmpPlugin.LOGGER.log(Level.SEVERE, "Failed to increment home slots ", throwable);
-                    return false;
-                });
-    }
-
-    public CompletableFuture<Integer> getHomeSlots(UUID playerId) {
-        return CompletableFuture.supplyAsync(() -> homeSlotDao.getMaxHomeSlot(playerId).orElse(0))
-                .exceptionally(throwable -> {
-                    YasmpPlugin.LOGGER.log(Level.SEVERE, "Failed to get home slots ", throwable);
-                    return 0;
                 });
     }
 }
