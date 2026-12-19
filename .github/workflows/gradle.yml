@@ -43,22 +43,34 @@ jobs:
           VERSION=$(./gradlew currentVersion -q -Prelease.quiet)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-      - name: Automatic Releases
-        # You may pin to the exact commit or the version.
-        # uses: marvinpinto/action-automatic-releases@919008cf3f741b179569b7a6fb4d8860689ab7f0
-        uses: marvinpinto/action-automatic-releases@v1.2.1
+      - name: Generate Changelog
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          CURRENT="${GITHUB_REF_NAME}"
+          PREVIOUS=$(git describe --tags --abbrev=0 --match 'v*' "${CURRENT}^" 2>/dev/null || true)
+          if [ -n "$PREVIOUS" ]; then
+            RANGE="${PREVIOUS}..${CURRENT}"
+            echo "## Changes since ${PREVIOUS}" > CHANGELOG.md
+          else
+            RANGE="${CURRENT}"
+            echo "## Changes" > CHANGELOG.md
+          fi
+          echo "" >> CHANGELOG.md
+          git log --no-merges --pretty=format:'- %s (%h)' "$RANGE" >> CHANGELOG.md
+          if [ -n "$PREVIOUS" ]; then
+            printf '\n\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "$GITHUB_REPOSITORY" "$PREVIOUS" "$CURRENT" >> CHANGELOG.md
+          fi
+          cat CHANGELOG.md
+
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
-          # GitHub secret token
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          # Git tag (for automatic releases)
-          automatic_release_tag: ${{ steps.determine_version.outputs.version }}
-          # Should this release be marked as a draft?
-          draft: false # optional
-          # Should this release be marked as a pre-release?
-          prerelease: false # optional, default is true
-          # Release title (for automatic releases)
-          title: "Release ${{ steps.determine_version.outputs.version }}" # optional
-          # Assets to upload to the release
+          tag_name: ${{ github.ref_name }}
+          name: "Release ${{ steps.determine_version.outputs.version }}"
+          body_path: CHANGELOG.md
+          draft: false
+          prerelease: false
           files: |
             build/libs/*.jar
 
