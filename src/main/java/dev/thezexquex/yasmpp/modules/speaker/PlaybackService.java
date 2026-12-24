@@ -42,6 +42,11 @@ public class PlaybackService implements Listener {
     /** Ticks between checking which players are within the activation radius of a playlist. */
     private static final int ACTIVATION_CHECK_TICKS = 10;
     private static final double MIN_MOVE_SQUARED = 0.05 * 0.05;
+    /**
+     * An entity stays at its speaker until another speaker is this much nearer to the player, so that it does not
+     * jump back and forth while the player stands where two speakers are about equally far away.
+     */
+    private static final double SWITCH_HYSTERESIS = 2;
 
     private final YasmpPlugin plugin;
     private final SpeakerService speakerService;
@@ -320,11 +325,12 @@ public class PlaybackService implements Listener {
 
     private ItemDisplay spawnEntity(ListeningSession session) {
         var player = session.player;
-        var interval = plugin.speakersConfiguration().main().updateIntervalTicks();
         var entity = player.getWorld().spawn(parkingLocation(player), ItemDisplay.class, display -> {
             display.setPersistent(false);
             display.setVisibleByDefault(false);
-            display.setTeleportDuration(Math.min(interval, 59));
+            // No interpolation: the client would move the sound through every point between two speakers, which may
+            // be right next to the player and cause a loud crack
+            display.setTeleportDuration(0);
             display.getPersistentDataContainer().set(soundEntityKey, PersistentDataType.BOOLEAN, true);
         });
         player.showEntity(plugin, entity);
@@ -333,30 +339,34 @@ public class PlaybackService implements Listener {
     }
 
     /**
-     * Moves the entities to the speakers nearest to the player. Entities stay at their speaker while it is among the
-     * nearest, so that sounds only jump when the player walks on to other speakers.
+     * Moves the entities to the speakers nearest to the player. An entity stays at its speaker until another speaker
+     * is clearly nearer, so that sounds only jump when the player walks on to other speakers.
      */
     private void moveEntities(ListeningSession session) {
         var player = session.player;
         var world = player.getWorld();
         var eye = player.getEyeLocation();
-        var nearest = speakerService.speakersOf(session.playlistId, world).stream()
+        var sorted = speakerService.speakersOf(session.playlistId, world).stream()
                 .sorted(Comparator.comparingDouble(speaker -> distanceSquared(speaker.soundLocation(world), eye)))
-                .limit(session.entities.size())
                 .toList();
-        var nearestIds = new HashSet<Long>();
-        nearest.forEach(speaker -> nearestIds.add(speaker.id()));
+        var nearest = sorted.stream().limit(session.entities.size()).toList();
+        // Distance of the farthest speaker that would get an entity, assigned speakers up to the hysteresis beyond keep theirs
+        var keepDistance = nearest.isEmpty() ? 0 : Math.sqrt(distanceSquared(nearest.getLast().soundLocation(world), eye)) + SWITCH_HYSTERESIS;
 
         var assigned = new HashSet<Long>();
         for (var i = 0; i < session.entities.size(); i++) {
             var soundEntity = session.entities.get(i);
-            if (soundEntity.speakerId() != null && nearestIds.contains(soundEntity.speakerId())
-                    && assigned.add(soundEntity.speakerId())) {
+            var speaker = soundEntity.speakerId() == null ? null : speakerService.speaker(soundEntity.speakerId())
+                    .filter(candidate -> candidate.isIn(world) && session.playlistId.equals(candidate.playlistId()))
+                    .orElse(null);
+            if (speaker != null && Math.sqrt(distanceSquared(speaker.soundLocation(world), eye)) <= keepDistance
+                    && assigned.add(speaker.id())) {
                 continue;
             }
             session.entities.set(i, soundEntity.withSpeaker(null));
         }
-        var free = nearest.stream().filter(speaker -> !assigned.contains(speaker.id())).iterator();
+        // Entities that lost their speaker go to the nearest speakers without an entity
+        var free = sorted.stream().filter(speaker -> !assigned.contains(speaker.id())).iterator();
         for (var i = 0; i < session.entities.size() && free.hasNext(); i++) {
             if (session.entities.get(i).speakerId() == null) {
                 session.entities.set(i, session.entities.get(i).withSpeaker(free.next().id()));
