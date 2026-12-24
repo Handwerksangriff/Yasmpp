@@ -253,7 +253,7 @@ public class YasmpPlugin extends PaperAstraPlugin {
         pluginManager.registerEvents(new PortalScanListener(this), this);
         pluginManager.registerEvents(new PortalEntityCleanupListener(this), this);
 
-        pluginManager.registerEvents(new SignEditListener(), this);
+        //pluginManager.registerEvents(new SignEditListener(), this);
     }
 
     private void applyCommands() {
