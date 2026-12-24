@@ -98,7 +98,6 @@ public class SpawnCommand extends PaperCommand<YasmpPlugin> {
                 .findFirst();
 
         if (currCountDownEntry.isEmpty()) {
-            plugin.getLogger().info("Countdown Entry Empty");
             return;
         }
 
